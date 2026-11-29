@@ -17,17 +17,18 @@ import sys
 from pathlib import Path
 
 VERSION = r"\d+\.\d+\.\d+"
+INIT = "__init__.py"
 PATTERNS = {
     "pyproject.toml": re.compile(rf'^(version\s*=\s*")({VERSION})(")', re.MULTILINE),
     "setup.py": re.compile(rf'(\bversion\s*=\s*")({VERSION})(")'),
-    "__init__.py": re.compile(rf'^(__version__\s*=\s*")({VERSION})(")', re.MULTILINE),
+    INIT: re.compile(rf'^(__version__\s*=\s*")({VERSION})(")', re.MULTILINE),
 }
 TEST_ASSERTION = re.compile(rf'(__version__\s*==\s*")({VERSION})(")')
 
 
 def version_files(root: Path) -> list[tuple[Path, re.Pattern]]:
-    found = [(root / name, pat) for name, pat in PATTERNS.items() if name != "__init__.py" and (root / name).is_file()]
-    found += [(p, PATTERNS["__init__.py"]) for p in sorted(root.glob("*/__init__.py")) + sorted(root.glob("src/*/__init__.py"))]
+    found = [(root / name, pat) for name, pat in PATTERNS.items() if name != INIT and (root / name).is_file()]
+    found += [(p, PATTERNS[INIT]) for p in sorted(root.glob(f"*/{INIT}")) + sorted(root.glob(f"src/*/{INIT}"))]
     return [(p, pat) for p, pat in found if pat.search(p.read_text(encoding="utf-8"))]
 
 
@@ -43,7 +44,7 @@ def single_version(versions: dict[Path, str], where: str) -> str:
     return next(iter(versions.values()))
 
 
-def main() -> int:
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--base", type=Path)
@@ -52,7 +53,7 @@ def main() -> int:
     current = single_version(read_versions(args.root), str(args.root))
     if args.base and single_version(read_versions(args.base), str(args.base)) != current:
         print(f"version {current} already differs from the base branch; nothing to do")
-        return 0
+        return
     major, minor, patch = map(int, current.split("."))
     new = f"{major}.{minor}.{patch + 1}"
     for path, pat in version_files(args.root):
@@ -63,8 +64,7 @@ def main() -> int:
         if updated != text:
             path.write_text(updated, encoding="utf-8", newline="\n")
     print(f"{current} -> {new}")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
