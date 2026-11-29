@@ -1,0 +1,43 @@
+# Bumps the patch version on Dependabot pull requests, so merging one publishes a new release.
+# Installed with .github/scripts/bump_version.py (copied from the devops skill's assets).
+name: Dependabot version bump
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      # The base branch supplies the script; the Dependabot branch is only ever edited, never run.
+      - name: Check out the base branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Check out the Dependabot branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          path: head
+
+      - name: Bump the patch version
+        run: python3 base/.github/scripts/bump_version.py --root head --base base
+
+      - name: Commit and push
+        working-directory: head
+        run: |
+          if git diff --quiet; then
+            echo "Nothing to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Bump the version for the Dependabot update"
+          git push
