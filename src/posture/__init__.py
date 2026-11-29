@@ -42,7 +42,7 @@ _DOTENV_KEYS = frozenset(dotenv_values(_dotenv_path)) - frozenset(os.environ)
 load_dotenv(_dotenv_path)
 logger.debug("loaded .env via python-dotenv")
 
-__version__ = "1.17.1"
+__version__ = "1.18.0"
 
 __all__ = [
     "CCM",
@@ -94,6 +94,7 @@ def _register_sources() -> None:
     from posture.collectors.http import HttpCollector
     from posture.collectors.intune import IntuneCollector
     from posture.collectors.jamf import JamfCollector
+    from posture.collectors.jfrog import JfrogCollector
     from posture.collectors.jira import JiraCollector
     from posture.collectors.kandji import KandjiCollector
     from posture.collectors.knowbe4 import Knowbe4Collector
@@ -154,6 +155,7 @@ def _register_sources() -> None:
     _SOURCES["http"] = HttpCollector
     _SOURCES["intune"] = IntuneCollector
     _SOURCES["jamf"] = JamfCollector
+    _SOURCES["jfrog"] = JfrogCollector
     _SOURCES["jira"] = JiraCollector
     _SOURCES["kandji"] = KandjiCollector
     _SOURCES["knowbe4"] = Knowbe4Collector

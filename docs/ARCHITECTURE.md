@@ -537,6 +537,22 @@ why something is built the way it is, not how to configure or call it.
   `suppressed="false"` to drop them). Policy violations, services, dependency
   graphs and the vulnerability catalogue are not collected yet. Column paths
   come from the public 4.x OpenAPI spec, not a live server.
+- **JFrog**: one platform URL and one Bearer access token (`JFROG_ENDPOINT`,
+  `JFROG_TOKEN`) cover Artifactory, Xray, Access and Catalog; table names are
+  `jfrog_{service}_{resource}`. The manifest lives in `_jfrog_manifest.py`, transport in
+  `jfrog.py`. Every endpoint pages differently, all verified live: Xray violations
+  use a **page number** in `pagination.offset` (1-based, `limit` up to 1000,
+  ordered by `created`), artifacts use AQL `sort`/`offset`/`limit` (slow on a large
+  instance: cap with `record_limit` or the `repos` kwarg), Catalog uses GraphQL relay
+  cursors (the `after` argument is typed `Cursor`, not `String`), and the repository,
+  user, group and permission tables are a list call plus one detail call per item.
+  Repository `config` is the full detail document with secret-looking keys redacted.
+  Catalog's schema is not introspectable, so only fields confirmed to exist are
+  exposed (`catalog_packages`, `catalog_labels`); the development tenant's Catalog
+  was empty, and it had no Xray ignore rules, so those two tables are verified for
+  query shape only. A service the tenant lacks fails only its own tables.
+  Not collected: Xray builds and scanned artifacts (per-artifact calls), Curation,
+  Lifecycle, Pipelines and Distribution.
 - **UpGuard** — `vendor_risks` fans a single (unpaginated — UpGuard's
   `/risks/vendors` has no pagination) request out per vendor across a thread pool
   (1–60s per vendor, and there can be hundreds). `_fetch_risks_for_hostname` returns
