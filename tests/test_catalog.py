@@ -34,6 +34,7 @@ def test_catalog_lists_all_registered_sources() -> None:
         "http",
         "intune",
         "jamf",
+        "jfrog",
         "jira",
         "kandji",
         "knowbe4",

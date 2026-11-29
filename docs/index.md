@@ -175,6 +175,27 @@
 - [mobile_devices](collectors/jamf.md#mobile_devices)
 - [policies](collectors/jamf.md#policies)
 
+## [JFrog](collectors/jfrog.md)
+
+[Credentials](credentials/jfrog.md)
+
+- [access_project_roles](collectors/jfrog.md#access_project_roles)
+- [access_projects](collectors/jfrog.md#access_projects)
+- [access_tokens](collectors/jfrog.md#access_tokens)
+- [artifactory_artifacts](collectors/jfrog.md#artifactory_artifacts)
+- [artifactory_groups](collectors/jfrog.md#artifactory_groups)
+- [artifactory_permissions](collectors/jfrog.md#artifactory_permissions)
+- [artifactory_repositories](collectors/jfrog.md#artifactory_repositories)
+- [artifactory_storage_info](collectors/jfrog.md#artifactory_storage_info)
+- [artifactory_users](collectors/jfrog.md#artifactory_users)
+- [catalog_labels](collectors/jfrog.md#catalog_labels)
+- [catalog_packages](collectors/jfrog.md#catalog_packages)
+- [xray_ignore_rules](collectors/jfrog.md#xray_ignore_rules)
+- [xray_policies](collectors/jfrog.md#xray_policies)
+- [xray_repositories](collectors/jfrog.md#xray_repositories)
+- [xray_violations](collectors/jfrog.md#xray_violations)
+- [xray_watches](collectors/jfrog.md#xray_watches)
+
 ## [Jira](collectors/jira.md)
 
 [Credentials](credentials/jira.md)
