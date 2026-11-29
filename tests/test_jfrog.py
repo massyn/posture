@@ -201,8 +201,9 @@ def test_catalog_graphql_errors_are_raised() -> None:
         json={"errors": [{"message": "Catalog is not enabled"}], "data": None},
     )
 
+    ccm = CCM("jfrog", CONFIG)
     with pytest.raises(IncompleteCollection, match="Catalog is not enabled"):
-        CCM("jfrog", CONFIG).collect("catalog_packages")
+        ccm.collect("catalog_packages")
 
 
 @responses.activate
