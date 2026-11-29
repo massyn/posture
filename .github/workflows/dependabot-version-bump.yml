@@ -3,7 +3,7 @@
 name: Dependabot version bump
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
 
 permissions:
@@ -11,13 +11,14 @@ permissions:
 
 jobs:
   bump:
-    if: github.actor == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       # The base branch supplies the script; the Dependabot branch is only ever edited, never run.
       - name: Check out the base branch
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           path: base
 
       - name: Check out the Dependabot branch
