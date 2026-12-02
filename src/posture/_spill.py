@@ -78,6 +78,7 @@ class SpillStore:
     def read_pages(path: Path) -> Iterator[list[dict[str, Any]]]:
         """Replay a spilled resource back in bounded batches, never as one list."""
         batch: list[dict[str, Any]] = []
+        yielded = False
         with path.open("r", encoding="utf-8") as fh:
             for line in fh:
                 if not line.strip():
@@ -85,8 +86,12 @@ class SpillStore:
                 batch.append(json.loads(line))
                 if len(batch) >= _REPLAY_BATCH_SIZE:
                     yield batch
+                    yielded = True
                     batch = []
-        if batch:
+        # An empty resource still replays as one empty page, so a derived
+        # table of an empty parent returns its declared columns and zero rows
+        # instead of no pages at all.
+        if batch or not yielded:
             yield batch
 
     @staticmethod

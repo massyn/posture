@@ -42,7 +42,7 @@ _DOTENV_KEYS = frozenset(dotenv_values(_dotenv_path)) - frozenset(os.environ)
 load_dotenv(_dotenv_path)
 logger.debug("loaded .env via python-dotenv")
 
-__version__ = "1.18.0"
+__version__ = "1.19.0"
 
 __all__ = [
     "CCM",
@@ -69,6 +69,7 @@ _SOURCES: dict[str, type[Collector]] = {}
 def _register_sources() -> None:
     if _SOURCES:
         return
+    from posture.collectors.aikido import AikidoCollector
     from posture.collectors.appomni import AppOmniCollector
     from posture.collectors.azure_entra import AzureEntraCollector
     from posture.collectors.bigfix import BigfixCollector
@@ -132,6 +133,7 @@ def _register_sources() -> None:
     from posture.collectors.wiz import WizCollector
     from posture.collectors.workspaceone import WorkspaceOneCollector
 
+    _SOURCES["aikido"] = AikidoCollector
     _SOURCES["appomni"] = AppOmniCollector
     _SOURCES["azure_entra"] = AzureEntraCollector
     _SOURCES["bigfix"] = BigfixCollector

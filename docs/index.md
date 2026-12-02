@@ -1,5 +1,23 @@
 # Collectors
 
+## [Aikido Security](collectors/aikido.md)
+
+[Credentials](credentials/aikido.md)
+
+- [clouds](collectors/aikido.md#clouds)
+- [code_repo_labels](collectors/aikido.md#code_repo_labels)
+- [code_repos](collectors/aikido.md#code_repos)
+- [container_labels](collectors/aikido.md#container_labels)
+- [containers](collectors/aikido.md#containers)
+- [domains](collectors/aikido.md#domains)
+- [issue_group_locations](collectors/aikido.md#issue_group_locations)
+- [issue_groups](collectors/aikido.md#issue_groups)
+- [issues](collectors/aikido.md#issues)
+- [team_responsibilities](collectors/aikido.md#team_responsibilities)
+- [teams](collectors/aikido.md#teams)
+- [users](collectors/aikido.md#users)
+- [virtual_machines](collectors/aikido.md#virtual_machines)
+
 ## [AppOmni](collectors/appomni.md)
 
 [Credentials](credentials/appomni.md)

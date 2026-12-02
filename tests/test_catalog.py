@@ -11,6 +11,7 @@ def test_catalog_lists_all_registered_sources() -> None:
     result = catalog()
 
     assert set(result) == {
+        "aikido",
         "appomni",
         "azure_entra",
         "bigfix",

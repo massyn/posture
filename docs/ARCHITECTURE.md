@@ -553,6 +553,25 @@ why something is built the way it is, not how to configure or call it.
   query shape only. A service the tenant lacks fails only its own tables.
   Not collected: Xray builds and scanned artifacts (per-artifact calls), Curation,
   Lifecycle, Pipelines and Distribution.
+- **Aikido**: OAuth2 client credentials (Basic auth to `/api/oauth/token`, one-hour
+  bearer token) against the regional public API; `AIKIDO_CLIENT_ID`,
+  `AIKIDO_SECRET_KEY` and an optional `AIKIDO_REGION` (`eu` default, `us`, `au`,
+  `me`; a workspace lives in one). The manifest lives in `_aikido_manifest.py`,
+  transport in `aikido.py`. Pages are `page` (from 0) plus `per_page`, but the
+  caps differ per endpoint and the docs are not reliable on them: virtual
+  machines reject anything above 20 (found live), the issue export allows 5000
+  (1000 used). Only `open-issue-groups` returns `X-Has-Next-Page` (its pages can
+  be short once filtered), the rest end on the first short page, and `users` is
+  one unpaginated call. The rate limit is 20 calls a minute per workspace, so
+  big pages matter. Aikido reports "never scanned" as `-1` in `last_scanned_at`;
+  `_fetch_page` turns that into null. `issues` is the full export of every status
+  (override with `filter_status`), `issue_groups` is the open feed only. Derived
+  tables: `issue_group_locations`, `code_repo_labels`, `container_labels`,
+  `team_responsibilities`. Verified live on the `eu` region only, on a workspace
+  with no clouds, containers, teams or virtual machines, so those four tables'
+  columns come from the API reference alone, as does the token host of the other
+  regions. Not collected: compliance overviews, pentests, SBOM and licence
+  exports, Zen, endpoint protection, autofix and every write endpoint.
 - **UpGuard** — `vendor_risks` fans a single (unpaginated — UpGuard's
   `/risks/vendors` has no pagination) request out per vendor across a thread pool
   (1–60s per vendor, and there can be hundreds). `_fetch_risks_for_hostname` returns
