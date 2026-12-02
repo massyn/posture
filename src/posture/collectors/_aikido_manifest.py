@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
+_PARENT_ID = "$parent.id"
+
 # Every Aikido date is a unix timestamp in seconds, which parse() reads by
 # magnitude, so no format hint is declared anywhere.
 
@@ -95,7 +97,7 @@ MANIFEST: dict[str, dict[str, Any]] = {
         "derived_from": "issue_groups",
         "record_path": "locations",
         "columns": {
-            "issue_group_id": ("$parent.id", "str"),
+            "issue_group_id": (_PARENT_ID, "str"),
             "location_id": ("id", "str"),
             "name": ("name", "str"),
             "type": ("type", "str"),
@@ -131,7 +133,7 @@ MANIFEST: dict[str, dict[str, Any]] = {
         "derived_from": "code_repos",
         "record_path": "labels",
         "columns": {
-            "code_repo_id": ("$parent.id", "str"),
+            "code_repo_id": (_PARENT_ID, "str"),
             "label_id": ("id", "str"),
             "name": ("name", "str"),
             "is_imported": ("is_imported", "bool"),
@@ -175,7 +177,7 @@ MANIFEST: dict[str, dict[str, Any]] = {
         "derived_from": "containers",
         "record_path": "labels",
         "columns": {
-            "container_id": ("$parent.id", "str"),
+            "container_id": (_PARENT_ID, "str"),
             "label_id": ("id", "str"),
             "name": ("name", "str"),
             "is_imported": ("is_imported", "bool"),
@@ -251,7 +253,7 @@ MANIFEST: dict[str, dict[str, Any]] = {
         "derived_from": "teams",
         "record_path": "responsibilities",
         "columns": {
-            "team_id": ("$parent.id", "str"),
+            "team_id": (_PARENT_ID, "str"),
             "resource_id": ("id", "str"),
             "resource_type": ("type", "str"),
             "included_paths": ("included_paths", "json"),

@@ -39,8 +39,10 @@ def test_rejected_credentials_raise_authentication_error() -> None:
         responses.POST, f"{HOST}/api/oauth/token", status=400, json={"error": "x"}
     )
 
+    ccm = CCM("aikido", CONFIG)
+
     with pytest.raises(AuthenticationError):
-        CCM("aikido", CONFIG).collect("users")
+        ccm.collect("users")
 
 
 def test_unknown_region_fails_at_construction() -> None:
