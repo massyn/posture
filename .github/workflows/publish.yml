@@ -136,6 +136,8 @@ jobs:
           HEALTHCHECKS_TOKEN: ${{ secrets.HEALTHCHECKS_TOKEN }}
           AIKIDO_CLIENT_ID: ${{ secrets.AIKIDO_CLIENT_ID }}
           AIKIDO_SECRET_KEY: ${{ secrets.AIKIDO_SECRET_KEY }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
         run: python scripts/smoke_test.py
 
   publish:

@@ -42,6 +42,7 @@ DEFAULT_SOURCES = [
     "sonarcloud",
     "healthchecks",
     "aikido",
+    "docker",
 ]
 
 POSTURECOLLECT = [sys.executable, "-m", "posture.cli"]

@@ -1,0 +1,40 @@
+{
+  "affiliation": "owner",
+  "categories": [],
+  "collaborator_count": 0,
+  "content_types": [
+    "image"
+  ],
+  "date_registered": "2024-05-01T08:30:00.000000Z",
+  "description": "app-api image",
+  "has_starred": false,
+  "hub_user": "acme-dev",
+  "immutable_tags_settings": {
+    "enabled": true,
+    "rules": [
+      "^v[0-9]+$"
+    ]
+  },
+  "is_automated": false,
+  "is_private": true,
+  "last_modified": "2025-02-10T09:00:00.123456Z",
+  "last_updated": "2025-02-10T09:00:00.123456Z",
+  "media_types": [
+    "application/vnd.oci.image.index.v1+json"
+  ],
+  "name": "app-api",
+  "namespace": "acme-dev",
+  "permissions": {
+    "admin": true,
+    "read": true,
+    "write": true
+  },
+  "pull_count": 42,
+  "repository_type": "image",
+  "source": null,
+  "star_count": 1,
+  "status": 1,
+  "status_description": "active",
+  "storage_size": 123456789,
+  "user": "acme-dev"
+}

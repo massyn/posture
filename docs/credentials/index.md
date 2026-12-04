@@ -12,6 +12,7 @@ For anyone provisioning access for a collector. Each runbook creates a read-only
 - [cve-db](cve_db.md)
 - [CyberArk Privileged Access Manager](cyberark.md)
 - [DNSimple](dnsimple.md)
+- [Docker Hub](docker.md)
 - [Drata](drata.md)
 - [endoflife.date](endoflife.md)
 - [EntraID](azure_entra.md)

@@ -25,6 +25,7 @@ def test_catalog_lists_all_registered_sources() -> None:
         "defender_for_cloud",
         "dependency_track",
         "dnsimple",
+        "docker",
         "drata",
         "duo",
         "endoflife",

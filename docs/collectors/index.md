@@ -103,6 +103,14 @@ Reference for every supported source: its credentials runbook, and the tables it
 - [domains](dnsimple.md#domains)
 - [zone_records](dnsimple.md#zone_records)
 
+## [Docker Hub](docker.md)
+
+[Credentials](../credentials/docker.md)
+
+- [repositories](docker.md#repositories)
+- [tag_images](docker.md#tag_images)
+- [tags](docker.md#tags)
+
 ## [Drata](drata.md)
 
 [Credentials](../credentials/drata.md)

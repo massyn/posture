@@ -83,6 +83,7 @@ def _register_sources() -> None:
     from posture.collectors.defender_for_cloud import DefenderForCloudCollector
     from posture.collectors.dependency_track import DependencyTrackCollector
     from posture.collectors.dnsimple import DnsimpleCollector
+    from posture.collectors.docker import DockerCollector
     from posture.collectors.drata import DrataCollector
     from posture.collectors.duo import DuoCollector
     from posture.collectors.endoflife import EndoflifeCollector
@@ -147,6 +148,7 @@ def _register_sources() -> None:
     _SOURCES["defender_for_cloud"] = DefenderForCloudCollector
     _SOURCES["dependency_track"] = DependencyTrackCollector
     _SOURCES["dnsimple"] = DnsimpleCollector
+    _SOURCES["docker"] = DockerCollector
     _SOURCES["drata"] = DrataCollector
     _SOURCES["duo"] = DuoCollector
     _SOURCES["endoflife"] = EndoflifeCollector
