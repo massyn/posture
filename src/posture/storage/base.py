@@ -219,6 +219,10 @@ class Storage(_ConfigResolverMixin, ABC):
         re-running the same day doesn't accumulate duplicate uuid-named
         files; later pages in the same run just add to it. ``schema`` is
         applied per file exactly as in ``write()``.
+
+        Not atomic across pages: if collection fails on a later page, the
+        pages already written stay in place of the previous data, so treat
+        the target as invalid until a later run completes.
         """
         _check_mode(mode, source=self.env_prefix.lower())
         df = self._add_upload_timestamp(df)
@@ -343,6 +347,13 @@ class TableStorage(_ConfigResolverMixin, ABC):
         mode: str = "truncate",
         schema: Schema | None = None,
     ) -> None:
+        """Append one page of ``name`` to its table.
+
+        In ``truncate`` mode the first page for a given ``name`` recreates
+        the table. Not atomic across pages: if collection fails on a later
+        page, the pages already written stay in place of the previous data,
+        so treat the table as invalid until a later run completes.
+        """
         _check_mode(mode, source=self.env_prefix.lower())
         df = self._add_upload_timestamp(df)
         if mode == "truncate" and name not in self._truncated_tables:

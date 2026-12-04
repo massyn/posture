@@ -69,7 +69,12 @@ tests/
    raises out of the loop the caller is iterating, before any page is treated as final.
    Partial data does not exist in this library's vocabulary: a partial snapshot presented
    as complete is a compliance lie. `collect()` is a thin wrapper: `pd.concat(list(
-   collect_page(...)))`.
+   collect_page(...)))`. The guarantee covers collection, not paged storage: `write_page()`
+   replaces the previous data on the first page and appends the rest, so a failed run
+   leaves the pages written so far and the caller must treat that storage as invalid.
+   That is the accepted price of bounded memory; `write_storage()` and parquet's
+   `write_stream()` stay atomic. Staging and swapping per backend was considered and
+   rejected as cost without a known consumer.
 4. **kwargs = vendor query dialect** (FQL for Crowdstrike). Always optional: bare
    `collect(resource)` must work. Unknown kwargs raise. Never invent a unified
    cross-vendor filter language. Default filters live in the resource definition.

@@ -63,6 +63,17 @@ an exception. This is the same atomic-write guarantee as every other backend. `w
 is parquet-only; every other backend keeps `write_page()`'s one-file-per-page
 behaviour.
 
+### A failed paginated write leaves partial data
+
+Writing page by page trades atomic replacement for bounded memory. `write_storage()`
+only writes once `collect()` has returned a complete frame, so a failed collection
+leaves the previous snapshot untouched. With `write_page()` the first page replaces the
+previous data straight away (the target directory, or the table, in `truncate` mode),
+so if collection fails on a later page, `collect_page()` raises out of your loop but the
+pages already written stay in storage. Treat that storage as invalid until a later run
+completes. `write_stream()` on the parquet backend does not have this problem, because it
+renames the single file into place only once every page has been written.
+
 ## Update check
 
 Constructing a collector with `CCM(...)` checks PyPI once per process and logs a

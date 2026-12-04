@@ -83,7 +83,10 @@ upstream field went away rather than something this library should act on unaske
 Every file write goes through a temp file and an atomic rename, so a failure partway
 through never leaves a broken file at the real path. For a paginated collection, use
 `write_page()` on a backend instance instead of `write_storage()`. See
-[Paginated retrieval](usage.md#paginated-retrieval-for-large-resources).
+[Paginated retrieval](usage.md#paginated-retrieval-for-large-resources). Note that
+`write_page()` is not atomic across pages: a failure partway through leaves the pages
+written so far in place of the previous snapshot (see
+[a failed paginated write](usage.md#a-failed-paginated-write-leaves-partial-data)).
 
 ## Pinning column types with `schema=`
 
