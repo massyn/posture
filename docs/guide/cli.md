@@ -30,6 +30,7 @@ posturecollect --no-history                      # overwrite, even if POSTURE_HI
 posturecollect --thread 5                        # collect this many sources concurrently (default: $POSTURE_THREAD, else 3)
 posturecollect --debug                           # verbose debug-level logging
 posturecollect --env .env.nonprod                # read settings from this file instead of .env
+posturecollect --record-hosts                    # collect as normal, then print every host:port the run connected to
 ```
 
 To see what is there before collecting anything:
@@ -104,3 +105,96 @@ the run. Everything else still gets collected. `posturecollect` exits
 non-zero if anything failed, and prints a summary table (table name, record
 count, seconds taken, status) once every source has finished, so a run's outcome is
 visible at a glance without scrolling back through the log.
+
+## Record the hosts a run connects to
+
+For anyone running posture where outbound traffic is filtered: a Snowflake stored
+procedure, a corporate egress proxy, a locked-down VPC. Those need every `host:port`
+allowed before posture can run, and `--record-hosts` produces that list.
+
+A fixed list cannot be complete. Some hosts come from your own settings (Okta's
+`domain`, for example). Others come from the vendor: CrowdStrike switches to a regional
+host after login, and an API can redirect or return links to other hosts. So posture
+records what a real run contacts instead of declaring hosts for each collector.
+
+### Before you start
+
+- A machine with open outbound access for the length of one run, such as a laptop or a
+  CI runner.
+- The same credentials and settings you will use in production. This is a real
+  collection, so it needs them.
+
+### Steps
+
+1. Run `posturecollect` with the same selection as production, plus `--record-hosts`.
+   Send the list to a file, and point `--output` at a throwaway directory, because the run
+   still writes its parquet files:
+
+    ```bash
+    posturecollect --include okta crowdstrike --output ./egress-probe --record-hosts > hosts.txt
+    ```
+
+2. Open `hosts.txt`. It holds one `host:port` per line, each listed once and sorted.
+   Logs and the summary table go to stderr, so they do not end up in the file.
+3. Add every line to your allow list. For Snowflake, put them in a network rule and
+   attach it to an external access integration:
+
+    ```sql
+    CREATE NETWORK RULE posture_egress
+      TYPE = HOST_PORT
+      MODE = EGRESS
+      VALUE_LIST = ('<host-1>:443', '<host-2>:443');
+
+    CREATE EXTERNAL ACCESS INTEGRATION posture_access
+      ALLOWED_NETWORK_RULES = (posture_egress)
+      ENABLED = TRUE;
+    ```
+
+    Replace the values with the lines from `hosts.txt`. Snowflake treats a host with no
+    port as port 443, and accepts `:443` written out. See Snowflake's
+    [CREATE NETWORK RULE](https://docs.snowflake.com/en/sql-reference/sql/create-network-rule)
+    and
+    [CREATE EXTERNAL ACCESS INTEGRATION](https://docs.snowflake.com/en/sql-reference/sql/create-external-access-integration)
+    pages. The second also shows an integration attached to a Python function.
+
+### Check it worked
+
+Run a source that needs no credentials, such as `endoflife`:
+
+```bash
+posturecollect --include endoflife --output ./egress-probe --record-hosts
+```
+
+```text
+endoflife.date:443
+pypi.org:443
+```
+
+`pypi.org:443` is posture's own [update check](usage.md#update-check). Set
+`POSTURE_VERSION_CHECK=0` to switch the check off, and it no longer appears. If you
+leave it blocked instead, the check fails quietly and the run carries on.
+
+### What is recorded
+
+`--record-hosts` records the host and port of every connection the run opens, and
+nothing else. It never keeps a URL, path, query string or token. It watches the name
+lookup that a connection makes first, so it covers posture's own requests and any
+library that resolves names through Python's standard `socket.getaddrinfo`, as
+`requests` and the vendor SDKs built on it do. A host is listed even when the request
+that follows fails. If an HTTP or HTTPS proxy is configured, the run connects to the proxy, so the
+proxy is what is listed and the destination is not.
+
+### What it can miss
+
+- Anything the run did not contact. Select every source and table you will use in
+  production. A table you left out is missing from the list, and so is a host that only
+  an error path would reach.
+- Hosts a vendor chooses while the run is going. A region, or a download link, can
+  differ from one run to the next. If a vendor documents its hosts, check your list against them.
+- Storage backends. `posturecollect` writes parquet files on local disk, so it never
+  contacts S3, GCS, BigQuery, Snowflake or Postgres. If your own code writes to one of
+  those with `write_storage()`, add its hosts yourself.
+
+`--record-hosts` has no effect with `--catalog`, `--variables`, `--schema` or
+`--dry-run`, because those exit before anything is collected. If a source fails, the run
+still prints the list and exits non-zero, as it does without the flag.

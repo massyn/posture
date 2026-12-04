@@ -13,6 +13,7 @@ collector and write it to parquet.
     posturecollect --variables --include qualys
     posturecollect --schema crowdstrike.hosts
     posturecollect --dry-run --exclude qualys
+    posturecollect --record-hosts --include okta
     posturecollect --version
 
 By default, every registered source with all of its required environment
@@ -92,6 +93,7 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -102,6 +104,7 @@ from dotenv import load_dotenv
 
 import posture
 from posture import CCM
+from posture._egress import HostRecorder
 from posture._inspect import (
     catalog_lines,
     dry_run_lines,
@@ -233,6 +236,15 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "(<output>/<table>/<YYYY.MM.DD>.parquet) instead of "
             "overwriting a single <output>/<table>.parquet "
             "(default: $POSTURE_HISTORY, else off; --no-history overrides it)"
+        ),
+    )
+    parser.add_argument(
+        "--record-hosts",
+        action="store_true",
+        help=(
+            "collect as normal, then print every host:port the run connected to, "
+            "one per line, for egress allowlisting (a Snowflake network rule, a "
+            "proxy); run it once somewhere with open egress"
         ),
     )
     parser.add_argument(
@@ -501,7 +513,11 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     all_results: list[dict[str, Any]] = []
-    with ThreadPoolExecutor(max_workers=args.thread) as pool:
+    recorder = HostRecorder()
+    with (
+        recorder if args.record_hosts else nullcontext(),
+        ThreadPoolExecutor(max_workers=args.thread) as pool,
+    ):
         futures = {
             pool.submit(
                 _collect_source, source, resources, output_dir, history=args.history
@@ -523,6 +539,8 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
     _log_summary(all_results)
+    if args.record_hosts and recorder.hosts:
+        print(*recorder.hosts, sep="\n")
     had_failure = any(r["status"] != "ok" for r in all_results)
     return 1 if had_failure else 0
 
