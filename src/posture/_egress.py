@@ -30,14 +30,21 @@ from typing import Any
 
 
 class HostRecorder:
-    """Context manager collecting every ``host:port`` looked up inside it."""
+    """Context manager collecting every ``host:port`` looked up inside it.
 
-    def __init__(self) -> None:
+    With ``enabled=False`` it does nothing and ``hosts`` stays empty, so a
+    caller can always use it and decide once whether it records.
+    """
+
+    def __init__(self, *, enabled: bool = True) -> None:
+        self._enabled = enabled
         self._hosts: set[tuple[str, int | None]] = set()
         self._lock = threading.Lock()
         self._original: Any = None
 
     def __enter__(self) -> HostRecorder:  # noqa: PYI034
+        if not self._enabled:
+            return self
         self._original = socket.getaddrinfo
         original = self._original
 
@@ -54,7 +61,8 @@ class HostRecorder:
         exc: BaseException | None,
         tb: TracebackType | None,
     ) -> None:
-        socket.getaddrinfo = self._original
+        if self._enabled:
+            socket.getaddrinfo = self._original
 
     def _record(self, host: Any, port: Any) -> None:
         if isinstance(host, bytes):

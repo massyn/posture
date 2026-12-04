@@ -93,7 +93,6 @@ import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -513,11 +512,8 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     all_results: list[dict[str, Any]] = []
-    recorder = HostRecorder()
-    with (
-        recorder if args.record_hosts else nullcontext(),
-        ThreadPoolExecutor(max_workers=args.thread) as pool,
-    ):
+    recorder = HostRecorder(enabled=args.record_hosts)
+    with recorder, ThreadPoolExecutor(max_workers=args.thread) as pool:
         futures = {
             pool.submit(
                 _collect_source, source, resources, output_dir, history=args.history
@@ -539,7 +535,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
 
     _log_summary(all_results)
-    if args.record_hosts and recorder.hosts:
+    if recorder.hosts:
         print(*recorder.hosts, sep="\n")
     had_failure = any(r["status"] != "ok" for r in all_results)
     return 1 if had_failure else 0

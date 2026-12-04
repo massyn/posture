@@ -45,6 +45,17 @@ def test_keeps_host_only_when_no_port_is_given(lookups) -> None:
     assert recorder.hosts == ["bytes.example.com:443", "example.com"]
 
 
+def test_a_disabled_recorder_leaves_the_resolver_alone(lookups) -> None:
+    before = socket.getaddrinfo
+
+    with HostRecorder(enabled=False) as recorder:
+        assert socket.getaddrinfo is before
+        socket.getaddrinfo("api.example.com", 443)
+
+    assert socket.getaddrinfo is before
+    assert recorder.hosts == []
+
+
 def test_restores_the_resolver_even_when_the_run_raises(lookups) -> None:
     before = socket.getaddrinfo
 
