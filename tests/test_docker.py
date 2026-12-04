@@ -131,8 +131,9 @@ def test_a_next_link_that_leaves_docker_hub_is_refused() -> None:
         },
     )
 
+    ccm = CCM("docker", CONFIG)
     with pytest.raises((ValueError, IncompleteCollection)):
-        CCM("docker", CONFIG).collect("repositories")
+        ccm.collect("repositories")
 
     assert not any("evil.example.com" in c.request.url for c in responses.calls)
 
@@ -217,8 +218,9 @@ def test_an_expired_session_is_renewed_and_the_call_retried() -> None:
 def test_a_rejected_login_raises_authentication_error() -> None:
     responses.add(responses.POST, LOGIN, status=401, json={"detail": "bad"})
 
+    ccm = CCM("docker", CONFIG)
     with pytest.raises(AuthenticationError):
-        CCM("docker", CONFIG).collect("repositories")
+        ccm.collect("repositories")
 
 
 @responses.activate
@@ -226,8 +228,9 @@ def test_a_permissions_failure_fails_fast_without_retrying() -> None:
     _login()
     responses.add(responses.GET, REPOS, status=403, json={"detail": "no"})
 
+    ccm = CCM("docker", CONFIG)
     with pytest.raises(IncompleteCollection):
-        CCM("docker", CONFIG).collect("repositories")
+        ccm.collect("repositories")
 
     assert len(responses.calls) == 2  # the login and one refused request
 
@@ -248,7 +251,8 @@ def test_a_rate_limit_waits_then_retries(monkeypatch) -> None:
 
     CCM("docker", CONFIG).collect("repositories")
 
-    assert waits and 5 <= waits[0] <= 9  # 7 seconds, with the base class's jitter
+    assert waits
+    assert 5 <= waits[0] <= 9  # 7 seconds, with the base class's jitter
 
 
 @responses.activate
