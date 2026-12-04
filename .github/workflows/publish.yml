@@ -125,6 +125,12 @@ jobs:
     # bump and simply skip publishing.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true'
     runs-on: ubuntu-latest
+    # PyPI trusted publishing (OIDC): no long-lived API token is stored. id-token lets this job
+    # request a short-lived credential that PyPI exchanges for an upload token, and the action
+    # attaches signed build attestations automatically.
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -149,8 +155,6 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1 (v1.14.3)
-        with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
 
       - name: Announce on Mastodon
         env:
