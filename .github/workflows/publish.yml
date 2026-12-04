@@ -98,14 +98,15 @@ jobs:
   smoke-test:
     needs: [version-check, test]
     # Pre-release check: a real extraction against live services, so a change that is about to
-    # ship is known to still pull data. It runs only when the version is bumped. Fork and
-    # Dependabot pull requests are skipped because GitHub withholds repository secrets from them;
-    # a push to main always runs it, so it always gates the publish job below.
+    # ship is known to still pull data. It runs on pull requests only, never on main: make it a
+    # required status check so a branch cannot merge unless it passed, and publish does not wait
+    # for it. It runs only when the version is bumped. Fork and Dependabot pull requests are
+    # skipped because GitHub withholds repository secrets from them.
     if: >-
+      github.event_name == 'pull_request' &&
       needs.version-check.outputs.bumped == 'true' &&
-      (github.event_name == 'push' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'))
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -139,7 +140,7 @@ jobs:
         run: python scripts/smoke_test.py
 
   publish:
-    needs: [version-check, test, smoke-test]
+    needs: [version-check, test]
     # Versions exist only for PyPI releases: CI-only and dev-dependency changes merge without a
     # bump and simply skip publishing.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true'

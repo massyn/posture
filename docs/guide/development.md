@@ -55,10 +55,13 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
 The sources are `macadmins` and `endoflife` (no credentials) plus `cloudflare`, `github`,
-`uptimerobot`, `sonarcloud`, `healthchecks`, `aikido` and `miro`. The job runs only when the version
-is bumped, so a pull request that will release gets the check before it merges. A push to
-`main` always runs it, and the `publish` job waits for it. Fork and Dependabot pull requests
-skip it, because GitHub does not give them repository secrets.
+`uptimerobot`, `sonarcloud`, `healthchecks`, `aikido` and `miro`. The job runs on pull
+requests only, never on `main`, and only when the version is bumped, so a change that will
+release is tested before it merges. Make `smoke-test` a required status check in the "Protect
+main" ruleset so a branch cannot merge unless it passed. GitHub only offers a check for
+selection once it has run, so add it after the first pull request that runs it. Fork and
+Dependabot pull requests skip the job, because GitHub does not give them repository
+secrets, and a skipped job does not block a merge.
 
 Run it yourself with the credentials in your environment or `.env`, optionally narrowing the
 sources:
