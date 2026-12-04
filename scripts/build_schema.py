@@ -29,6 +29,7 @@ _DOCS_DIR = Path("docs")
 _COLLECTORS_DIR = _DOCS_DIR / "collectors"
 _STORAGE_DIR = _DOCS_DIR / "storage"
 _CREDENTIALS_DIR = _DOCS_DIR / "credentials"
+_INDEX_PAGE = "index.md"
 
 _env = Environment(trim_blocks=True, lstrip_blocks=True)
 
@@ -244,17 +245,17 @@ def build() -> None:
     ]
 
     # newline="\n": write LF on every OS — Windows would otherwise translate to CRLF.
-    (_COLLECTORS_DIR / "index.md").write_text(
+    (_COLLECTORS_DIR / _INDEX_PAGE).write_text(
         _INDEX_TEMPLATE.render(sources=sources), encoding="utf-8", newline="\n"
     )
-    (_CREDENTIALS_DIR / "index.md").write_text(
+    (_CREDENTIALS_DIR / _INDEX_PAGE).write_text(
         _CREDENTIALS_INDEX_TEMPLATE.render(
             sources=[s for s in sources if s["credentials_doc"]]
         ),
         encoding="utf-8",
         newline="\n",
     )
-    (_STORAGE_DIR / "index.md").write_text(
+    (_STORAGE_DIR / _INDEX_PAGE).write_text(
         _STORAGE_INDEX_TEMPLATE.render(backends=backends),
         encoding="utf-8",
         newline="\n",

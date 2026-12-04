@@ -28,7 +28,7 @@ python -m black --check src/ tests/
 pytest
 ```
 
-Build the documentation site with `mkdocs build --strict`, which fails on a broken link. Install the tools with `pip install -e ".[docs]"`.
+Build the documentation site with `mkdocs build --strict`, which fails on a broken link. Install the tools with `pip install --require-hashes --only-binary :all: -r requirements-docs.txt`.
 
 ## Version bumps
 

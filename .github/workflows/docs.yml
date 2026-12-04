@@ -7,6 +7,7 @@ on:
       - "docs/**"
       - "examples/**"
       - "mkdocs.yml"
+      - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
   pull_request:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - "docs/**"
       - "examples/**"
       - "mkdocs.yml"
+      - "requirements-docs.txt"
       - ".github/workflows/docs.yml"
 
 jobs:
@@ -25,10 +27,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
+      # Hash-locked: requirements-docs.txt is generated from the docs extra with
+      #   pip-compile --generate-hashes --extra docs --strip-extras -o requirements-docs.txt pyproject.toml
       - name: Install docs dependencies
-        run: pip install -q ".[docs]"
+        run: pip install -q --require-hashes --only-binary :all: -r requirements-docs.txt
 
       # --strict fails the build on a broken link, so a dead link never reaches the site.
       - name: Build site
