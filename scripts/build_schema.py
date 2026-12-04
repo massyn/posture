@@ -3,8 +3,8 @@ storage backend.
 
 Reads posture's own ``catalog()``/``storage_catalog()`` — never a hardcoded
 source/resource/backend list — so the generated docs never drift out of
-sync with what the library actually offers. Writes ``docs/index.md`` (one
-row per collector plus a storage backend section), ``docs/collectors/
+sync with what the library actually offers. Writes ``docs/collectors/index.md`` (one
+row per collector), ``docs/storage/index.md`` (one row per backend), ``docs/collectors/
 <source>.md`` (env vars, an example query, and the column schema for every
 table) for each registered source, and ``docs/storage/<backend>.md`` (env
 vars and a write example) for each registered storage backend.
@@ -12,7 +12,7 @@ vars and a write example) for each registered storage backend.
 Also checks ``docs/credentials/<source>.md`` for each registered source —
 these are hand-written (not generated; see ARCHITECTURE.md's "Credentials
 documentation" section) step-by-step guides for provisioning read-only
-credentials in a real admin console. When one exists, ``docs/index.md``
+credentials in a real admin console. When one exists, ``docs/collectors/index.md``
 links straight to it next to that source's entry; a source with no
 credentials doc yet still generates fine, just without that link.
 
@@ -36,28 +36,31 @@ _INDEX_TEMPLATE = _env.from_string("""\
 # Collectors
 
 {% for source in sources %}\
-## [{{ source.display_name }}](collectors/{{ source.name }}.md)
+## [{{ source.display_name }}]({{ source.name }}.md)
 {% if source.credentials_doc %}
 
-[Credentials](credentials/{{ source.name }}.md)
+[Credentials](../credentials/{{ source.name }}.md)
 {% endif %}
 
 {% for resource in source.resources %}\
-- [{{ resource.name }}](collectors/{{ source.name }}.md#{{ resource.name }})
+- [{{ resource.name }}]({{ source.name }}.md#{{ resource.name }})
 {% endfor %}
 
 {% endfor %}\
+""")
+
+_STORAGE_INDEX_TEMPLATE = _env.from_string("""\
 # Storage backends
 
 {% for backend in backends %}\
-- [{{ backend.name }}](storage/{{ backend.name }}.md)
+- [{{ backend.name }}]({{ backend.name }}.md)
 {% endfor %}
 """)
 
 _COLLECTOR_TEMPLATE = _env.from_string("""\
 # {{ source.display_name }}
 
-[← back to index](../index.md)
+[← back to index](index.md)
 
 ## Environment variables
 
@@ -134,7 +137,7 @@ Derived from [`{{ resource.derived_from }}`](#{{ resource.derived_from }}) — n
 _STORAGE_TEMPLATE = _env.from_string("""\
 # {{ backend.class_name }}
 
-[← back to index](../index.md)
+[← back to index](index.md)
 
 ## Environment variables
 
@@ -218,8 +221,11 @@ def build() -> None:
     ]
 
     # newline="\n": write LF on every OS — Windows would otherwise translate to CRLF.
-    (_DOCS_DIR / "index.md").write_text(
-        _INDEX_TEMPLATE.render(sources=sources, backends=backends),
+    (_COLLECTORS_DIR / "index.md").write_text(
+        _INDEX_TEMPLATE.render(sources=sources), encoding="utf-8", newline="\n"
+    )
+    (_STORAGE_DIR / "index.md").write_text(
+        _STORAGE_INDEX_TEMPLATE.render(backends=backends),
         encoding="utf-8",
         newline="\n",
     )
@@ -239,7 +245,7 @@ def build() -> None:
     missing_credentials = [s["name"] for s in sources if not s["credentials_doc"]]
     linked_credentials = len(sources) - len(missing_credentials)
     print(
-        f"Wrote docs/index.md, {len(sources)} collector page(s) to docs/collectors/, "
+        f"Wrote docs/collectors/index.md, {len(sources)} collector page(s) to docs/collectors/, "
         f"and {len(backends)} storage backend page(s) to docs/storage/ "
         f"({linked_credentials}/{len(sources)} linked to a docs/credentials/ page)"
     )

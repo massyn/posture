@@ -1,0 +1,43 @@
+site_name: posture
+site_description: Credentials in, DataFrame out. CCM data collection for cloud and SaaS estates.
+site_url: https://massyn.github.io/posture/
+repo_url: https://github.com/massyn/posture
+repo_name: massyn/posture
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: ["."]
+
+# Internal planning notes, not part of the published site.
+exclude_docs: |
+  BACKLOG.md
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Installation: guide/installation.md
+      - Usage: guide/usage.md
+      - Discovering sources: guide/discovery.md
+      - Storage: guide/storage.md
+      - Command line: guide/cli.md
+      - Examples: guide/examples.md
+  - Collectors: collectors/index.md
+  - Storage backends: storage/index.md
+  - Architecture: ARCHITECTURE.md
+  - Development: guide/development.md

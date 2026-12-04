@@ -1,6 +1,6 @@
 # GitHub
 
-[← back to index](../index.md)
+[← back to index](index.md)
 
 ## Environment variables
 

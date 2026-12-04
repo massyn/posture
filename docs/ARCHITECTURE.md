@@ -349,7 +349,7 @@ distinct need (click-by-click steps, not env var names). Every collector
 **must** have a hand-written `docs/credentials/<source>.md` — `<source>`
 matching its registered name in `_SOURCES` (`src/posture/__init__.py`), the
 same name `catalog()`/`docs/collectors/<source>.md` use. These are prose
-runbooks, not generated: unlike `docs/index.md`/`docs/collectors/*.md`
+runbooks, not generated: unlike `docs/collectors/index.md`/`docs/collectors/*.md`
 (built from `catalog()` by `scripts/build_schema.py` — see "Regenerate
 collector docs" in `CLAUDE.md`), there is no programmatic source of truth
 for "which button to click in the Jamf console," so these are written and
@@ -384,7 +384,7 @@ crowdstrike_cspm, jamf, servicenow, qualys, intune, mde):
 
 `scripts/build_schema.py` checks `docs/credentials/<source>.md` for every
 registered source while generating docs: when the file exists, the
-generated `docs/index.md` entry gets a direct "Credentials" link straight
+generated `docs/collectors/index.md` entry gets a direct "Credentials" link straight
 to it, alongside the link to `docs/collectors/<source>.md`. That's the one
 place it's linked from — `docs/collectors/<source>.md` (the generated
 schema/env-var page) deliberately does not repeat it, since anyone landing

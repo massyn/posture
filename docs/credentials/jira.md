@@ -54,7 +54,7 @@ shape as Cloud's API token.
 
 `fields.customfield_10001`-style field ids are specific to each Jira
 instance and project — there is no universal mapping. See
-[`jira.json`](../../src/posture/collectors/jira.json) (or your own
+`src/posture/collectors/jira.json` (or your own
 `schema_file`) to declare which custom fields to collect and under what
 column name; find each field's id via `GET
 <endpoint>/rest/api/{2,3}/field` while logged in as an administrator, or

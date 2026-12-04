@@ -221,3 +221,6 @@ __marimo__/
 # Local AI-assistant instructions (kept out of the repo deliberately —
 # design content lives in docs/ARCHITECTURE.md instead)
 CLAUDE.md
+
+# Built documentation site
+site/
