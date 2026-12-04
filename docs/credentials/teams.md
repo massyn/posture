@@ -1,11 +1,11 @@
-# Microsoft Teams — credential setup
+# Microsoft Teams credential setup
 
-[← back to collector docs](../collectors/teams.md)
+[Back to the Microsoft Teams collector page](../collectors/teams.md)
 
 These steps create an Entra ID app registration with read-only access to
 Teams, channels, and team governance settings. Auth is shared plumbing
 (`posture.collectors._azure_oauth`) with [Intune](intune.md),
-[MDE](mde.md), and [Entra ID](azure_entra.md) — the same app registration
+[MDE](mde.md), and [Entra ID](azure_entra.md). The same app registration
 can serve all four collectors if you'd rather provision one
 `CCM - Read Only` identity for all of Azure AD client-credentials auth
 rather than one per collector; grant it the union of every collector's
@@ -33,7 +33,7 @@ each.
 * Select **New client secret**.
 * Set a **Description** of `CCM` and choose an appropriate expiry period.
 * Select **Add**.
-* Copy the secret **Value** immediately — it is only shown once.
+* Copy the secret **Value** immediately. It is only shown once.
 
 ## Add API permissions
 
@@ -59,7 +59,7 @@ admin centre](https://admin.microsoft.com).
 
 ## Record the credentials
 
-Store the following values securely — these map directly to the collector's
+Store the following values securely. These map directly to the collector's
 required config:
 
 | Value | Config key | Environment variable |
@@ -67,3 +67,24 @@ required config:
 | Directory (tenant) ID | `tenant_id` | `TEAMS_TENANT_ID` |
 | Application (client) ID | `client_id` | `TEAMS_CLIENT_ID` |
 | Client secret | `client_secret` | `TEAMS_CLIENT_SECRET` |
+
+## Check it worked
+
+Set `TEAMS_TENANT_ID`, `TEAMS_CLIENT_ID`, `TEAMS_CLIENT_SECRET` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("teams", record_limit=5)
+print(ccm.collect("channels").head())
+```
+
+A table of rows means the credential works. See the [Microsoft Teams collector page](../collectors/teams.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/teams.md). |

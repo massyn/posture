@@ -1,6 +1,6 @@
 # OWASP Dependency-Track: credential setup
 
-[← back to collector docs](../collectors/dependency_track.md)
+[Back to the OWASP Dependency-Track collector page](../collectors/dependency_track.md)
 
 These steps create a dedicated, read-only team and API key for the CCM
 integration. Dependency-Track API keys belong to a team and carry exactly
@@ -39,3 +39,24 @@ config:
 | API server base URL (e.g. `https://dtrack-api.example.com`) | `endpoint` | `DEPENDENCY_TRACK_ENDPOINT` |
 
 Give `endpoint` without the `/api/v1` suffix; the collector adds it.
+
+## Check it worked
+
+Set `DEPENDENCY_TRACK_API_KEY`, `DEPENDENCY_TRACK_ENDPOINT` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("dependency_track", record_limit=5)
+print(ccm.collect("project_components").head())
+```
+
+A table of rows means the credential works. See the [OWASP Dependency-Track collector page](../collectors/dependency_track.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/dependency_track.md). |

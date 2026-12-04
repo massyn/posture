@@ -1,6 +1,6 @@
 # Aikido Security: credential setup
 
-[← back to collector docs](../collectors/aikido.md)
+[Back to the Aikido collector page](../collectors/aikido.md)
 
 These steps create a dedicated, read-only API client for the CCM
 integration. Aikido's public API uses OAuth2 client credentials, and each
@@ -48,3 +48,24 @@ config:
 | Client ID | `client_id` | `AIKIDO_CLIENT_ID` |
 | Client secret | `secret_key` | `AIKIDO_SECRET_KEY` |
 | Region (`eu`, `us`, `au` or `me`; optional, default `eu`) | `region` | `AIKIDO_REGION` |
+
+## Check it worked
+
+Set `AIKIDO_CLIENT_ID`, `AIKIDO_SECRET_KEY` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("aikido", record_limit=5)
+print(ccm.collect("clouds").head())
+```
+
+A table of rows means the credential works. See the [Aikido Security collector page](../collectors/aikido.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/aikido.md). |

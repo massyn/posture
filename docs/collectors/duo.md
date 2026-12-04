@@ -1,6 +1,8 @@
 # Cisco Duo
 
-[← back to index](../index.md)
+For anyone collecting from Cisco Duo: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 

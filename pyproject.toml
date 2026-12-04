@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "posture"
-version = "1.19.0"
+version = "1.19.1"
 description = "Runtime-agnostic Python library for CCM (Continuous Control Monitoring) data collection."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -56,6 +56,10 @@ bigquery = [
 snowflake = [
     "snowflake-connector-python>=3.6",
 ]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7",
+]
 dev = [
     "pytest>=8.0",
     "responses>=0.25",
@@ -78,7 +82,7 @@ posturecollect = "posture.cli:main"
 [project.urls]
 Homepage = "https://github.com/massyn/posture"
 Repository = "https://github.com/massyn/posture"
-Documentation = "https://github.com/massyn/posture/blob/main/docs/index.md"
+Documentation = "https://massyn.github.io/posture/"
 Issues = "https://github.com/massyn/posture/issues"
 
 [tool.hatch.build.targets.wheel]

@@ -1,6 +1,6 @@
 # JFrog: credential setup
 
-[← back to collector docs](../collectors/jfrog.md)
+[Back to the JFrog collector page](../collectors/jfrog.md)
 
 One JFrog Platform URL and one access token cover every service the collector
 reads: Artifactory, Xray, Access and Catalog. The token carries the permissions
@@ -51,3 +51,24 @@ config:
 
 Give `endpoint` without a path such as `/artifactory`; the collector adds the
 service paths itself.
+
+## Check it worked
+
+Set `JFROG_ENDPOINT`, `JFROG_TOKEN` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("jfrog", record_limit=5)
+print(ccm.collect("access_project_roles").head())
+```
+
+A table of rows means the credential works. See the [JFrog collector page](../collectors/jfrog.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/jfrog.md). |

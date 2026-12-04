@@ -1,6 +1,6 @@
-# HCL BigFix — credential setup
+# HCL BigFix credential setup
 
-[← back to collector docs](../collectors/bigfix.md)
+[Back to the HCL BigFix collector page](../collectors/bigfix.md)
 
 These steps create a dedicated, non-master console operator for the CCM
 integration. BigFix has no read-only API key: the collector authenticates
@@ -10,7 +10,7 @@ read-only; giving it full *visibility* keeps the snapshot complete.
 
 **Unverified:** these steps follow HCL's public BigFix Platform
 documentation and have not been checked against a live console. Menu labels
-vary between BigFix versions — verify each step on your own deployment.
+vary between BigFix versions, so verify each step on your own deployment.
 
 ## Create the operator
 
@@ -27,7 +27,7 @@ vary between BigFix versions — verify each step on your own deployment.
   * **Can Lock**: No
   * **Can Submit Queries**: No
 * On the **Administered Computers** tab (or via a **Role**), grant visibility
-  of every computer the collection should cover — typically all computers.
+  of every computer the collection should cover (typically all computers).
   An operator scoped to a subset produces a snapshot of that subset only,
   with no error to say so.
 * On the **Sites** tab, grant **Reader** access to every site whose Fixlets
@@ -38,19 +38,19 @@ vary between BigFix versions — verify each step on your own deployment.
 ## Prerequisites on the server
 
 * `/api/query` evaluates Session Relevance through BigFix Explorer when one
-  is deployed, otherwise through Web Reports — at least one must be running.
+  is deployed, otherwise through Web Reports. At least one must be running.
 * Note the root server's REST API base URL, including the port (default
   `52311`), e.g. `https://bigfix.example.com:52311`.
 * If the root server presents a certificate signed by an internal CA, export
   that CA (and any intermediates) as a PEM bundle for `ca_bundle` below.
   If it presents a self-signed certificate you cannot obtain a CA for,
-  `insecure` disables certificate verification altogether — this exposes the
+  `insecure` disables certificate verification altogether. This exposes the
   operator's password to anyone able to intercept the connection, so prefer
   `ca_bundle` wherever possible.
 
 ## Record the credentials
 
-Store the following values securely — they map directly to the collector's
+Store the following values securely. They map directly to the collector's
 config:
 
 | Value | Config key | Environment variable |
@@ -63,3 +63,24 @@ config:
 
 `ca_bundle` and `insecure` are mutually exclusive. With neither set, the
 server's certificate is verified against the system's default trust store.
+
+## Check it worked
+
+Set `BIGFIX_ENDPOINT`, `BIGFIX_USERNAME`, `BIGFIX_PASSWORD` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("bigfix", record_limit=5)
+print(ccm.collect("computers").head())
+```
+
+A table of rows means the credential works. See the [HCL BigFix collector page](../collectors/bigfix.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/bigfix.md). |

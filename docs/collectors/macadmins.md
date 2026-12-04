@@ -1,6 +1,8 @@
 # MacAdmins SOFA Feed
 
-[← back to index](../index.md)
+For anyone collecting from MacAdmins SOFA Feed: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -41,7 +43,7 @@ for table in ccm.tables():
 
 ### macos_cves
 
-Derived from [`macos_releases`](#macos_releases) — no separate network call.
+Derived from [`macos_releases`](#macos_releases). No separate network call.
 
 | Column | Type |
 | --- | --- |

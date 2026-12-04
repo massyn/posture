@@ -1,6 +1,8 @@
 # Recorded Future
 
-[← back to index](../index.md)
+For anyone collecting from Recorded Future: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -45,7 +47,7 @@ for table in ccm.tables():
 
 ### alert_hits
 
-Derived from [`alerts`](#alerts) — no separate network call.
+Derived from [`alerts`](#alerts). No separate network call.
 
 | Column | Type |
 | --- | --- |

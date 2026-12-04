@@ -1,6 +1,6 @@
-# Proofpoint Security Awareness Training — credential setup
+# Proofpoint Security Awareness Training credential setup
 
-[← back to collector docs](../collectors/proofpoint_sat.md)
+[Back to the Proofpoint Security Awareness Training collector page](../collectors/proofpoint_sat.md)
 
 These steps generate a Results (reporting) API token in the Proofpoint
 Security Awareness Training (PSAT, now branded ZenGuide) platform. The
@@ -58,3 +58,24 @@ config:
 
 PSAT also has a `phishing_extended` report (per-click event detail). It is
 disabled by default in every tenant and this collector does not read it.
+
+## Check it worked
+
+Set `PROOFPOINT_SAT_TOKEN` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("proofpoint_sat", record_limit=5)
+print(ccm.collect("cyberstrength").head())
+```
+
+A table of rows means the credential works. See the [Proofpoint Security Awareness Training collector page](../collectors/proofpoint_sat.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/proofpoint_sat.md). |

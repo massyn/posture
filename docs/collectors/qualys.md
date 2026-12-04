@@ -1,6 +1,8 @@
 # Qualys
 
-[← back to index](../index.md)
+For anyone collecting from Qualys: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -111,7 +113,7 @@ for table in ccm.tables():
 
 ### assets_open_ports
 
-Derived from [`assets`](#assets) — no separate network call.
+Derived from [`assets`](#assets). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -126,7 +128,7 @@ Derived from [`assets`](#assets) — no separate network call.
 
 ### assets_software
 
-Derived from [`assets`](#assets) — no separate network call.
+Derived from [`assets`](#assets). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -158,7 +160,7 @@ Derived from [`assets`](#assets) — no separate network call.
 
 ### compliance_policy_controls
 
-Derived from [`compliance_policies`](#compliance_policies) — no separate network call.
+Derived from [`compliance_policies`](#compliance_policies). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -191,7 +193,7 @@ Derived from [`compliance_policies`](#compliance_policies) — no separate netwo
 
 ### container_image_repos
 
-Derived from [`container_images`](#container_images) — no separate network call.
+Derived from [`container_images`](#container_images). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -203,7 +205,7 @@ Derived from [`container_images`](#container_images) — no separate network cal
 
 ### container_image_vulnerabilities
 
-Derived from [`container_image_details`](#container_image_details) — no separate network call.
+Derived from `container_image_details`. No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -309,7 +311,7 @@ Derived from [`container_image_details`](#container_image_details) — no separa
 
 ### vm_detections
 
-Derived from [`host_detections`](#host_detections) — no separate network call.
+Derived from `host_detections`. No separate network call.
 
 | Column | Type |
 | --- | --- |
