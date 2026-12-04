@@ -1,6 +1,8 @@
 # Obsidian Security
 
-[← back to index](index.md)
+For anyone collecting from Obsidian Security: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -50,7 +52,7 @@ for table in ccm.tables():
 
 ### posture_rule_tenant_states
 
-Derived from [`posture_rules`](#posture_rules) — no separate network call.
+Derived from [`posture_rules`](#posture_rules). No separate network call.
 
 | Column | Type |
 | --- | --- |

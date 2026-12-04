@@ -1,5 +1,7 @@
 # Discovering what's available
 
+For developers who need to list sources, resources and storage backends at runtime.
+
 ```python
 from posture import catalog
 
@@ -19,9 +21,9 @@ catalog()
 ```
 
 `catalog()` never instantiates a collector, never touches the network, and needs no
-credentials — it reads sources, required config (as constructor key → env var), and
+credentials. It reads sources, required config (as constructor key and env var), and
 resources (including which are derived, and their declared columns) straight off the
-registered `Collector` classes. It only reports *required* config — optional knobs
+registered `Collector` classes. It only reports *required* config. Optional knobs
 (e.g. `region`, `base_url`) aren't tracked as data, so check a source's page in
 [its collector page](../collectors/index.md) for those.
 
@@ -31,10 +33,10 @@ for a universal collector cycling through sources:
 - `catalog()` (default): every registered source, unconditionally.
 - `catalog(filter="environment")`: only sources that require credentials and have every
   required env var set right now. A no-auth source (e.g. a public API with no required
-  config) is excluded here even though it would technically run — this is the lever to
+  config) is excluded here even though it would technically run. This is the lever to
   deliberately skip no-auth sources in a cycle-through-all run.
 - `catalog(filter="runnable")`: everything that would actually work if collected right
-  now — the `"environment"` set, plus every no-auth source.
+  now: the `"environment"` set, plus every no-auth source.
 
 `runnable_sources()` is a thin wrapper for `catalog(filter="runnable")`:
 
@@ -58,7 +60,7 @@ storage_catalog()
 # }
 ```
 
-Same guarantees — no instantiation, no writes, no credentials needed. Postgres's config
+The guarantees are the same: no instantiation, no writes, no credentials needed. Postgres's config
 keys all show up as *optional* here even though one specific combination (`dsn` alone,
-or all of `host`/`dbname`/`user`/`password`) is actually required — that either/or logic
+or all of `host`/`dbname`/`user`/`password`) is actually required. That either/or logic
 lives in `PostgresStorage.__init__`, not in a flat required/optional key list.

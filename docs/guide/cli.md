@@ -1,6 +1,8 @@
 # Command line: posturecollect
 
-`pip install posture` also installs a `posturecollect` console command — a
+For anyone who wants to extract data without writing code. You need `posture` installed and credentials set for at least one source.
+
+`pip install posture` also installs a `posturecollect` console command, a
 zero-code way to extract every table from every collector straight to
 Parquet. No script to write, no storage backend to wire up: point it at an
 output directory and it walks every registered collector, streaming each
@@ -12,7 +14,7 @@ posturecollect
 
 With no flags, it scans the environment for every source that has all of
 its required variables set (the same check `catalog(filter="environment")`
-does) and collects all of them in one pass — the fastest way to pull a
+does) and collects all of them in one pass. It's the fastest way to pull a
 full, current snapshot of everything you have credentials for into local
 Parquet files, e.g. for ad hoc analysis in DuckDB/pandas or a one-off load
 into a warehouse.
@@ -59,7 +61,7 @@ posturecollect --also endoflife macadmins
 ```
 
 `--include`, `--also` and `--exclude` all take `<source>` (every resource of
-it) or `<source>.<resource>` (just that table) entries. The starting set is
+it) or `<source>.<resource>` (only that table) entries. The starting set is
 `--include` (or the default environment scan if there's no `--include`),
 `--also` is added to it, `--exclude` is applied last, and a source left with
 no tables is skipped. An entry naming an unknown source or resource stops the
@@ -87,18 +89,18 @@ guessing.
 wins if both are given, and anything that isn't a positive integer stops the run.
 
 Every resource is streamed page-by-page straight into its parquet file, so
-memory use stays bounded to a single page regardless of table size — a
+memory use stays bounded to a single page regardless of table size. A
 resource with millions of rows collects the same way as one with ten.
 Output is one file per `<source>_<resource>`:
 
-- default: `<output>/<source>_<resource>.parquet` (overwritten every run —
+- default: `<output>/<source>_<resource>.parquet` (overwritten every run, so
   point a DuckDB/pandas read at the directory for the latest snapshot)
 - `--history`: `<output>/<source>_<resource>/<YYYY.MM.DD>.parquet` (one
   dated snapshot per day, so scheduling it as a daily cron job builds up a
   queryable history for free)
 
 A failure on one source or resource is logged and doesn't stop the rest of
-the run — everything else still gets collected. `posturecollect` exits
+the run. Everything else still gets collected. `posturecollect` exits
 non-zero if anything failed, and prints a summary table (table name, record
 count, seconds taken, status) once every source has finished, so a run's outcome is
 visible at a glance without scrolling back through the log.

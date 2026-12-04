@@ -1,10 +1,12 @@
 # Installation
 
+For anyone setting posture up for the first time.
+
 ```bash
 pip install posture
 ```
 
-A few storage backends have extra dependencies not installed by default — install them
+A few storage backends have extra dependencies not installed by default. Install them
 with the matching extra:
 
 ```bash
@@ -15,7 +17,7 @@ pip install posture[snowflake]  # snowflake-connector-python, for the "snowflake
 ```
 
 `posture` loads a `.env` file from the current directory (or a parent) automatically
-on import — no code changes needed. Variables already set in the environment always
+on import, with no code changes needed. Variables already set in the environment always
 take precedence over `.env` values. Each collector's required variables are listed
 on its [collector page](../collectors/index.md), e.g.:
 

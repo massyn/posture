@@ -1,5 +1,7 @@
 # Examples
 
+For developers who want working code to copy.
+
 ## Export Crowdstrike hosts to local JSON
 
 ```python

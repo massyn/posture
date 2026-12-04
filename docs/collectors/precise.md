@@ -1,6 +1,8 @@
 # Precise
 
-[← back to index](index.md)
+For anyone collecting from Precise: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -56,7 +58,7 @@ for table in ccm.tables():
 
 ### profile_certifications
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -71,7 +73,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_conferences
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -82,7 +84,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_education
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -94,7 +96,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_experience
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -110,7 +112,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_network
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -121,7 +123,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_skills
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -134,7 +136,7 @@ Derived from [`profiles`](#profiles) — no separate network call.
 
 ### profile_tracks
 
-Derived from [`profiles`](#profiles) — no separate network call.
+Derived from [`profiles`](#profiles). No separate network call.
 
 | Column | Type |
 | --- | --- |

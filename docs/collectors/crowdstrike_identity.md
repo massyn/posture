@@ -1,6 +1,8 @@
 # Crowdstrike Falcon Identity Protection
 
-[← back to index](index.md)
+For anyone collecting from Crowdstrike Falcon Identity Protection: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -86,7 +88,7 @@ for table in ccm.tables():
 
 ### entity_risk_factors
 
-Derived from [`entities`](#entities) — no separate network call.
+Derived from [`entities`](#entities). No separate network call.
 
 | Column | Type |
 | --- | --- |

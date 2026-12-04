@@ -1,5 +1,7 @@
 # Collectors
 
+Reference for every supported source: its credentials runbook, and the tables it produces.
+
 ## [Aikido Security](aikido.md)
 
 [Credentials](../credentials/aikido.md)

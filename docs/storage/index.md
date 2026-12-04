@@ -1,5 +1,7 @@
 # Storage backends
 
+Reference for the backends posture can write to. See the [storage guide](../guide/storage.md) for modes, tenancy and schemas.
+
 - [bigquery](bigquery.md)
 - [csv](csv.md)
 - [duckdb](duckdb.md)

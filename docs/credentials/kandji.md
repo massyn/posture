@@ -1,11 +1,11 @@
-# Kandji — credential setup
+# Kandji credential setup
 
-[← back to collector docs](../collectors/kandji.md)
+[Back to the Kandji collector page](../collectors/kandji.md)
 
 Kandji has rebranded to "Iru", but existing tenants still authenticate the
 same way and resolve at the same `https://<subdomain>.api.kandji.io` (or
 `.api.eu.kandji.io` for EU tenants) host. Kandji API tokens are tied to
-whichever user creates them — Kandji's own guidance is to create a
+whichever user creates them. Kandji's own guidance is to create a
 dedicated service user first, rather than generating a token under a
 personal admin account, so a departing admin's account being disabled
 doesn't silently break the integration.
@@ -27,7 +27,7 @@ doesn't silently break the integration.
 * Scroll to **API Token** and select **Add API Token**.
 * Enter a **Name** (`CCM - Read Only`) and a short **Description**, then
   select **Create**.
-* Copy the generated token immediately — Kandji does not show it again —
+* Copy the generated token immediately (Kandji does not show it again),
   then select **Next**.
 * On the permissions screen, select **Configure** and grant read access
   only to Devices, Blueprints, and Vulnerability Management (skip write/
@@ -35,13 +35,13 @@ doesn't silently break the integration.
 
 ## Find your API URL
 
-* Still under **Settings** > **Access**, note the tenant's API URL —
+* Still under **Settings** > **Access**, note the tenant's API URL:
   `https://<subdomain>.api.kandji.io` (US) or
   `https://<subdomain>.api.eu.kandji.io` (EU).
 
 ## Record the credentials
 
-Store the following values securely — these map directly to the collector's
+Store the following values securely. These map directly to the collector's
 required config:
 
 | Value | Config key | Environment variable |
@@ -52,5 +52,26 @@ required config:
 **Caveat:** whether Kandji's per-token permission screen actually lets you
 restrict a token to read-only per resource (vs. an all-or-nothing token
 scoped only by the creating user's own role) was not independently
-confirmed against a live tenant — verify the options your console actually
+confirmed against a live tenant, so verify the options your console actually
 presents and scope as narrowly as they allow.
+
+## Check it worked
+
+Set `KANDJI_API_URL`, `KANDJI_API_TOKEN` in your environment or `.env`, then pull a few records:
+
+```python
+from posture import CCM
+
+ccm = CCM("kandji", record_limit=5)
+print(ccm.collect("blueprints").head())
+```
+
+A table of rows means the credential works. See the [Kandji collector page](../collectors/kandji.md) for the other tables.
+
+## If something goes wrong
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `AuthenticationError` | The credential is wrong, expired or revoked, or points at the wrong tenant or region. | Compare each value with the table above and with the environment variable it is set in, then create a new credential if needed. |
+| A permission denied error (HTTP 403) | The credential authenticates but its role or scope cannot read this table. | Check the permissions granted in the steps above, then retry. |
+| `ResourceUnknown` | The table name is misspelt. | Use a name from the [collector page](../collectors/kandji.md). |

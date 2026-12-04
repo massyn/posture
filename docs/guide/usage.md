@@ -1,5 +1,7 @@
 # Usage
 
+For developers calling posture from Python. You need `posture` installed and credentials for one source.
+
 ```python
 from posture import CCM
 
@@ -11,12 +13,12 @@ ccm.flush_cache()                                  # the only cache invalidation
 ```
 
 `collect()` always returns a complete `pandas.DataFrame` for the requested resource, or
-raises — there is no such thing as a partial snapshot in this library.
+raises. There is no such thing as a partial snapshot in this library.
 
 ## Paginated retrieval, for large resources
 
 For a resource too large to comfortably hold in memory as one DataFrame (e.g. MDE's
-`machine_vulnerabilities`), use `collect_page()` instead — it yields one DataFrame per
+`machine_vulnerabilities`), use `collect_page()` instead. It yields one DataFrame per
 underlying API page, so peak memory is bounded to a single page rather than the whole
 resource:
 
@@ -28,12 +30,12 @@ for df in ccm.collect_page("machine_vulnerabilities"):
     store.write_page(df, "machine_vulnerabilities", mode="append")
 ```
 
-`open_storage("sqlite", ...)` mirrors `CCM("crowdstrike", ...)` — one instance, reused across
+`open_storage("sqlite", ...)` mirrors `CCM("crowdstrike", ...)`: one instance, reused across
 writes. A concrete class (`from posture.storage import SqliteStorage`) works identically
 when the backend is hardcoded rather than a runtime value.
 
-`collect()` is a thin wrapper over `collect_page()` — it just concatenates every page
-into one DataFrame — so both share the same all-or-nothing guarantee: if collection
+`collect()` is a thin wrapper over `collect_page()` that concatenates every page
+into one DataFrame, so both share the same all-or-nothing guarantee: if collection
 fails partway through, an exception propagates and no partial data is left for the
 caller to mistake for a complete snapshot.
 
@@ -57,14 +59,14 @@ file's schema is inferred from the first page, so a column that's empty on page 
 typed `null` and the first later page with a value in it fails to write.
 
 The file is only finalised (renamed into place) when the `with` block exits without
-an exception — same atomic-write guarantee as every other backend. `write_stream()`
+an exception. This is the same atomic-write guarantee as every other backend. `write_stream()`
 is parquet-only; every other backend keeps `write_page()`'s one-file-per-page
 behaviour.
 
 ## Update check
 
 Constructing a collector with `CCM(...)` checks PyPI once per process and logs a
-warning (on the `posture` logger) if a newer release is available. It is best-effort —
+warning (on the `posture` logger) if a newer release is available. It is best-effort:
 any network failure is swallowed silently and never delays a run by more than two
 seconds. Set `POSTURE_VERSION_CHECK=0` to disable it, or call it yourself:
 

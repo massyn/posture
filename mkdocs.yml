@@ -38,6 +38,13 @@ nav:
       - Command line: guide/cli.md
       - Examples: guide/examples.md
   - Collectors: collectors/index.md
+  - Credentials: credentials/index.md
   - Storage backends: storage/index.md
-  - Architecture: ARCHITECTURE.md
-  - Development: guide/development.md
+  - Reference:
+      - API: reference/api.md
+      - Errors: reference/errors.md
+      - Implementation notes: implementation-notes.md
+  - Contributing:
+      - Architecture: ARCHITECTURE.md
+      - Credentials runbooks: contributing-credentials.md
+      - Development: guide/development.md

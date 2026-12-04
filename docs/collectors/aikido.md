@@ -1,6 +1,8 @@
 # Aikido Security
 
-[← back to index](index.md)
+For anyone collecting from Aikido Security: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -82,7 +84,7 @@ for table in ccm.tables():
 
 ### code_repo_labels
 
-Derived from [`code_repos`](#code_repos) — no separate network call.
+Derived from [`code_repos`](#code_repos). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -113,7 +115,7 @@ Derived from [`code_repos`](#code_repos) — no separate network call.
 
 ### container_labels
 
-Derived from [`containers`](#containers) — no separate network call.
+Derived from [`containers`](#containers). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -163,7 +165,7 @@ Derived from [`containers`](#containers) — no separate network call.
 
 ### issue_group_locations
 
-Derived from [`issue_groups`](#issue_groups) — no separate network call.
+Derived from [`issue_groups`](#issue_groups). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -238,7 +240,7 @@ Derived from [`issue_groups`](#issue_groups) — no separate network call.
 
 ### team_responsibilities
 
-Derived from [`teams`](#teams) — no separate network call.
+Derived from [`teams`](#teams). No separate network call.
 
 | Column | Type |
 | --- | --- |

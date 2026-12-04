@@ -1,6 +1,8 @@
 # Cloudflare
 
-[← back to index](index.md)
+For anyone collecting from Cloudflare: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 

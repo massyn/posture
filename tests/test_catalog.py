@@ -135,7 +135,7 @@ def test_catalog_requires_no_credentials_or_network() -> None:
 
 
 def test_every_registered_source_has_a_credentials_doc() -> None:
-    # docs/ARCHITECTURE.md's "Credentials documentation" section requires a
+    # docs/contributing-credentials.md requires a
     # hand-written docs/credentials/<source>.md for every collector — this
     # is what actually enforces that, rather than relying on remembering to
     # write one each time a collector is added.

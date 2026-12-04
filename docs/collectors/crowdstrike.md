@@ -1,6 +1,8 @@
 # CrowdStrike
 
-[← back to index](index.md)
+For anyone collecting from CrowdStrike: the configuration it needs and the columns of each table.
+
+[Back to the index](index.md)
 
 ## Environment variables
 
@@ -123,7 +125,7 @@ for table in ccm.tables():
 
 ### vulnerability_remediations
 
-Derived from [`vulnerabilities`](#vulnerabilities) — no separate network call.
+Derived from [`vulnerabilities`](#vulnerabilities). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -152,7 +154,7 @@ Derived from [`vulnerabilities`](#vulnerabilities) — no separate network call.
 
 ### zero_trust_assessment_os_signals
 
-Derived from [`zero_trust_assessment`](#zero_trust_assessment) — no separate network call.
+Derived from [`zero_trust_assessment`](#zero_trust_assessment). No separate network call.
 
 | Column | Type |
 | --- | --- |
@@ -166,7 +168,7 @@ Derived from [`zero_trust_assessment`](#zero_trust_assessment) — no separate n
 
 ### zero_trust_assessment_sensor_signals
 
-Derived from [`zero_trust_assessment`](#zero_trust_assessment) — no separate network call.
+Derived from [`zero_trust_assessment`](#zero_trust_assessment). No separate network call.
 
 | Column | Type |
 | --- | --- |
