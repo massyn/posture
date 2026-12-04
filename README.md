@@ -7,11 +7,11 @@ Databricks — the library never knows or cares where it executes.
 [![Publish to PyPI](https://github.com/massyn/posture/actions/workflows/publish.yml/badge.svg)](https://github.com/massyn/posture/actions/workflows/publish.yml) 
 ![PyPI Version](https://img.shields.io/pypi/v/posture) ![PyPI Downloads](https://img.shields.io/pypi/dd/posture)
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design behind this
+See [`docs/ARCHITECTURE.md`](https://github.com/massyn/posture/blob/main/docs/ARCHITECTURE.md) for the design behind this
 library — the collect/parse split, locked design decisions, manifest schema, and
 per-collector implementation notes.
 
-See [`docs/index.md`](docs/index.md) for every supported collector: its required
+See [`docs/index.md`](https://github.com/massyn/posture/blob/main/docs/index.md) for every supported collector: its required
 environment variables, an example query, and the full column schema for each of
 its tables.
 
@@ -34,7 +34,7 @@ pip install posture[snowflake]  # snowflake-connector-python, for the "snowflake
 `posture` loads a `.env` file from the current directory (or a parent) automatically
 on import — no code changes needed. Variables already set in the environment always
 take precedence over `.env` values. Each collector's required variables are listed
-on its page in [`docs/index.md`](docs/index.md), e.g.:
+on its page in [`docs/index.md`](https://github.com/massyn/posture/blob/main/docs/index.md), e.g.:
 
 ```
 # .env
@@ -130,7 +130,7 @@ credentials — it reads sources, required config (as constructor key → env va
 resources (including which are derived, and their declared columns) straight off the
 registered `Collector` classes. It only reports *required* config — optional knobs
 (e.g. `region`, `base_url`) aren't tracked as data, so check a source's page in
-[`docs/index.md`](docs/index.md) for those.
+[`docs/index.md`](https://github.com/massyn/posture/blob/main/docs/index.md) for those.
 
 `catalog()` also takes an optional `filter`, reading `os.environ` to narrow the result
 for a universal collector cycling through sources:
@@ -311,7 +311,7 @@ behaviour unchanged.
 
 ### A full extraction script to copy
 
-[`examples/extract_template.py`](examples/extract_template.py) is a heavily commented starting point —
+[`examples/extract_template.py`](https://github.com/massyn/posture/blob/main/examples/extract_template.py) is a heavily commented starting point —
 copy it into your own project and delete what you don't need. It shows the three
 scopes (`extract_all`, `extract_collector`, `extract_table`), a `store()` you point
 at Parquet, CSV, or Postgres, and a CLI entrypoint with commented Airflow-DAG and
@@ -424,7 +424,7 @@ visible at a glance without scrolling back through the log.
 
 ## Supported sources
 
-See [`docs/index.md`](docs/index.md) for the full list of collectors, each with
+See [`docs/index.md`](https://github.com/massyn/posture/blob/main/docs/index.md) for the full list of collectors, each with
 its required environment variables, an example query, and the column schema for
 every table it exposes.
 
