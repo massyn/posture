@@ -95,8 +95,50 @@ jobs:
       - name: Run tests
         run: pytest
 
-  publish:
+  smoke-test:
     needs: [version-check, test]
+    # Pre-release check: a real extraction against live services, so a change that is about to
+    # ship is known to still pull data. It runs only when the version is bumped. Fork and
+    # Dependabot pull requests are skipped because GitHub withholds repository secrets from them;
+    # a push to main always runs it, so it always gates the publish job below.
+    if: >-
+      needs.version-check.outputs.bumped == 'true' &&
+      (github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: |
+          pip install -q --only-binary :all: -e .
+
+      # Prints the posturecollect output and the size of every parquet file, then deletes them.
+      # Secrets are set on this step only. GitHub does not allow a secret name starting with
+      # GITHUB_, so the GitHub token is stored as POSTURE_GITHUB_TOKEN.
+      - name: Extract real data and check the parquet files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.POSTURE_GITHUB_TOKEN }}
+          UPTIME_ROBOT_TOKEN: ${{ secrets.UPTIME_ROBOT_TOKEN }}
+          SONARCLOUD_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
+          SONARCLOUD_ORGANIZATION: ${{ secrets.SONARCLOUD_ORGANIZATION }}
+          HEALTHCHECKS_TOKEN: ${{ secrets.HEALTHCHECKS_TOKEN }}
+          AIKIDO_CLIENT_ID: ${{ secrets.AIKIDO_CLIENT_ID }}
+          AIKIDO_SECRET_KEY: ${{ secrets.AIKIDO_SECRET_KEY }}
+        run: python scripts/smoke_test.py
+
+  publish:
+    needs: [version-check, test, smoke-test]
     # Versions exist only for PyPI releases: CI-only and dev-dependency changes merge without a
     # bump and simply skip publishing.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true'
