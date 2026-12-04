@@ -76,30 +76,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Notify Slack (build started)
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-        run: |
-          if [ -z "$SLACK_WEBHOOK" ]; then
-            echo "::warning::SLACK_WEBHOOK secret is not set; skipping Slack notification"
-            exit 0
-          fi
-          curl -sf -X POST -H 'Content-type: application/json' \
-            --data "{
-              \"attachments\": [{
-                \"color\": \"#2196F3\",
-                \"blocks\": [{
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \":large_blue_circle: *Build started* — <${{ github.server_url }}/${{ github.repository }}|${{ github.repository }}> #${{ github.run_number }}\n<${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{ github.sha }}> on \`${{ github.ref_name }}\` by ${{ github.actor }}\"
-                  }
-                }]
-              }]
-            }" \
-            "$SLACK_WEBHOOK" \
-            || echo "::warning::Slack notification failed"
-
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -195,49 +171,3 @@ jobs:
           fi
 
           command -v jq >/dev/null 2>&1 && jq -r '"Posted: \(.url)"' /tmp/mastodon_response.json || cat /tmp/mastodon_response.json
-
-  notify:
-    needs: [version-check, test, publish]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Determine status
-        id: status
-        run: |
-          if [ "${{ needs.version-check.result }}" = "success" ] && [ "${{ needs.test.result }}" = "success" ] && [ "${{ needs.publish.result }}" != "failure" ]; then
-            echo "emoji=:white_check_mark:" >> "$GITHUB_OUTPUT"
-            if [ "${{ needs.publish.result }}" = "success" ]; then
-              echo "text=Build succeeded — published v${{ needs.publish.outputs.version }} to PyPI" >> "$GITHUB_OUTPUT"
-            else
-              echo "text=Build succeeded" >> "$GITHUB_OUTPUT"
-            fi
-            echo "color=#36A64F" >> "$GITHUB_OUTPUT"
-          else
-            echo "emoji=:x:" >> "$GITHUB_OUTPUT"
-            echo "text=Build failed" >> "$GITHUB_OUTPUT"
-            echo "color=#E01E5A" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Notify Slack (build result)
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-        run: |
-          if [ -z "$SLACK_WEBHOOK" ]; then
-            echo "::warning::SLACK_WEBHOOK secret is not set; skipping Slack notification"
-            exit 0
-          fi
-          curl -sf -X POST -H 'Content-type: application/json' \
-            --data "{
-              \"attachments\": [{
-                \"color\": \"${{ steps.status.outputs.color }}\",
-                \"blocks\": [{
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"${{ steps.status.outputs.emoji }} *${{ steps.status.outputs.text }}* — <${{ github.server_url }}/${{ github.repository }}|${{ github.repository }}> #${{ github.run_number }}\n<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|View run> on \`${{ github.ref_name }}\` by ${{ github.actor }}\"
-                  }
-                }]
-              }]
-            }" \
-            "$SLACK_WEBHOOK" \
-            || echo "::warning::Slack notification failed"
