@@ -117,8 +117,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
+      # 3.13 matches the Python requirements-smoke.txt was compiled on: it leaves out
+      # dependencies that are only needed on older versions.
       - name: Install package
         run: |
           pip install -q --require-hashes --only-binary :all: -r requirements-smoke.txt
