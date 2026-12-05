@@ -54,7 +54,11 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
    non-empty parquet file. A single empty table writes no file, so the check is per source.
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
-The job installs from `requirements-smoke.txt`, which is hash-locked so a new release cannot change what runs with the secrets. Regenerate it when a dependency in `pyproject.toml` changes:
+The `docker` job in the same workflow builds the container image on every pull request and
+pushes it to Docker Hub as `massyn/posture` when a bumped version lands on `main`. The token in
+`DOCKER_TOKEN` must be able to push, so give it **Read & Write** access, not read-only.
+
+The smoke test installs from `requirements-smoke.txt`, which is hash-locked so a new release cannot change what runs with the secrets. Regenerate it when a dependency in `pyproject.toml` changes:
 
 ```powershell
 pip-compile --generate-hashes --output-file=requirements-smoke.txt --strip-extras pyproject.toml

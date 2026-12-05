@@ -36,6 +36,7 @@ nav:
       - Discovering sources: guide/discovery.md
       - Storage: guide/storage.md
       - Command line: guide/cli.md
+      - Docker: guide/docker.md
       - Examples: guide/examples.md
   - Collectors: collectors/index.md
   - Credentials: credentials/index.md
