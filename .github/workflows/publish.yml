@@ -196,10 +196,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # 3.13 matches the Python requirements-smoke.txt was compiled on.
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Get version
         id: version
@@ -212,6 +213,20 @@ jobs:
 
       - name: Build package
         run: python -m build
+
+      # Counts what the built package can collect, for the announcement.
+      - name: Count collectors and tables
+        id: counts
+        run: |
+          pip install -q --require-hashes --only-binary :all: -r requirements-smoke.txt
+          pip install -q --no-deps dist/*.whl
+          python - >> "$GITHUB_OUTPUT" <<'PY'
+          from posture import catalog
+
+          sources = catalog()
+          print(f"collectors={len(sources)}")
+          print(f"tables={sum(len(s['resources']) for s in sources.values())}")
+          PY
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1 (v1.14.3)
@@ -231,6 +246,8 @@ jobs:
           API_ENDPOINT: ${{ secrets.MASTODON_API_ENDPOINT }}
           ACCESS_TOKEN: ${{ secrets.MASTODON_ACCESS_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          COLLECTORS: ${{ steps.counts.outputs.collectors }}
+          TABLES: ${{ steps.counts.outputs.tables }}
         run: |
           set -o pipefail
           API_ENDPOINT="$(printf '%s' "$API_ENDPOINT" | tr -d '\r\n')"
@@ -239,6 +256,8 @@ jobs:
           📦 posture v${VERSION} is now on PyPI
 
           Continuous Compliance Monitoring — collect posture data from your cloud and SaaS estate, parse it into a consistent schema, and store it wherever you like.
+
+          🔌 ${COLLECTORS} collectors, ${TABLES} tables
 
           Install / upgrade:
               pip install --upgrade posture
