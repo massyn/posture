@@ -15,6 +15,8 @@ Documentation: https://massyn.github.io/posture/
 pip install posture
 ```
 
+Or run it as a container: `docker run --rm --env-file .env -v "$PWD/output:/data" massyn/posture`.
+
 Credentials come from environment variables or a `.env` file in the current directory,
 for example:
 

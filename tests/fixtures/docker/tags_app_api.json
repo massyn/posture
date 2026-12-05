@@ -1,0 +1,84 @@
+{
+  "count": 2,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "content_type": "image",
+      "creator": 1001,
+      "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "full_size": 100000000,
+      "id": 1,
+      "images": [
+        {
+          "architecture": "amd64",
+          "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "features": "",
+          "last_pulled": "2025-02-09T12:00:00.000000Z",
+          "last_pushed": "2025-02-01T07:00:00.000000Z",
+          "os": "linux",
+          "os_features": "",
+          "os_version": null,
+          "size": 50000000,
+          "status": "active",
+          "variant": null
+        },
+        {
+          "architecture": "arm64",
+          "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "features": "",
+          "last_pulled": "2025-02-09T12:00:00.000000Z",
+          "last_pushed": "2025-02-01T07:00:00.000000Z",
+          "os": "linux",
+          "os_features": "",
+          "os_version": null,
+          "size": 50000000,
+          "status": "active",
+          "variant": "v8"
+        }
+      ],
+      "last_updated": "2025-02-01T07:00:00.000000Z",
+      "last_updater": 1001,
+      "last_updater_username": "acme-dev",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "name": "latest",
+      "repository": 555,
+      "tag_last_pulled": "2025-02-09T12:00:00.000000Z",
+      "tag_last_pushed": "2025-02-01T07:00:00.000000Z",
+      "tag_status": "active",
+      "v2": true
+    },
+    {
+      "content_type": "image",
+      "creator": 1001,
+      "digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "full_size": 100000000,
+      "id": 2,
+      "images": [
+        {
+          "architecture": "amd64",
+          "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "features": "",
+          "last_pulled": "2025-02-09T12:00:00.000000Z",
+          "last_pushed": "2025-02-01T07:00:00.000000Z",
+          "os": "linux",
+          "os_features": "",
+          "os_version": null,
+          "size": 50000000,
+          "status": "active",
+          "variant": null
+        }
+      ],
+      "last_updated": "2025-02-01T07:00:00.000000Z",
+      "last_updater": 1001,
+      "last_updater_username": "acme-dev",
+      "media_type": "application/vnd.oci.image.index.v1+json",
+      "name": "v1",
+      "repository": 555,
+      "tag_last_pulled": null,
+      "tag_last_pushed": "2025-02-01T07:00:00.000000Z",
+      "tag_status": "active",
+      "v2": true
+    }
+  ]
+}

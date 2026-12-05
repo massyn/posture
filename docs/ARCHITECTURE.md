@@ -69,7 +69,12 @@ tests/
    raises out of the loop the caller is iterating, before any page is treated as final.
    Partial data does not exist in this library's vocabulary: a partial snapshot presented
    as complete is a compliance lie. `collect()` is a thin wrapper: `pd.concat(list(
-   collect_page(...)))`.
+   collect_page(...)))`. The guarantee covers collection, not paged storage: `write_page()`
+   replaces the previous data on the first page and appends the rest, so a failed run
+   leaves the pages written so far and the caller must treat that storage as invalid.
+   That is the accepted price of bounded memory; `write_storage()` and parquet's
+   `write_stream()` stay atomic. Staging and swapping per backend was considered and
+   rejected as cost without a known consumer.
 4. **kwargs = vendor query dialect** (FQL for Crowdstrike). Always optional: bare
    `collect(resource)` must work. Unknown kwargs raise. Never invent a unified
    cross-vendor filter language. Default filters live in the resource definition.
@@ -334,6 +339,14 @@ the signature above rather than the older `def __init__(self, config: dict[str, 
   same failure mode should adopt the signal in its own status-code check rather than
   adding a bespoke retry loop. Collectors that don't raise it still fail fast on 5xx
   via `raise_for_status()`.
+- **Egress hosts are recorded, not declared** (`_egress.py`, `posturecollect
+  --record-hosts`, issue #28). Operators behind egress filtering (Snowflake network
+  rules, proxies) need every `host:port` up front, but hosts come from operator config
+  and vendor responses (regional hosts, redirects, `next` links), so no per-collector
+  declaration can be complete and none is kept: it would be a new `catalog()` field and
+  a new collector-author duty to backfill and keep honest. Instead the CLI wraps
+  `socket.getaddrinfo` for one run and prints the unique `host:port` pairs. Only host and
+  port are kept, never URLs, so no path, query string or token can end up in the list.
 
 ## Guardrails
 

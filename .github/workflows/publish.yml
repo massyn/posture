@@ -95,6 +95,90 @@ jobs:
       - name: Run tests
         run: pytest
 
+  smoke-test:
+    needs: [version-check, test]
+    # Pre-release check: a real extraction against live services, so a change that is about to
+    # ship is known to still pull data. It runs on pull requests only, never on main: make it a
+    # required status check so a branch cannot merge unless it passed, and publish does not wait
+    # for it. It runs only when the version is bumped. Fork and Dependabot pull requests are
+    # skipped because GitHub withholds repository secrets from them.
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.version-check.outputs.bumped == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # 3.13 matches the Python requirements-smoke.txt was compiled on: it leaves out
+      # dependencies that are only needed on older versions.
+      - name: Install package
+        run: |
+          pip install -q --require-hashes --only-binary :all: -r requirements-smoke.txt
+          pip install -q -e . --no-deps
+
+      # Prints the posturecollect output and the size of every parquet file, then deletes them.
+      # Secrets are set on this step only. GitHub does not allow a secret name starting with
+      # GITHUB_, so the GitHub token is stored as POSTURE_GITHUB_TOKEN.
+      - name: Extract real data and check the parquet files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.POSTURE_GITHUB_TOKEN }}
+          UPTIME_ROBOT_TOKEN: ${{ secrets.UPTIME_ROBOT_TOKEN }}
+          SONARCLOUD_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
+          SONARCLOUD_ORGANIZATION: ${{ secrets.SONARCLOUD_ORGANIZATION }}
+          HEALTHCHECKS_TOKEN: ${{ secrets.HEALTHCHECKS_TOKEN }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+          MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
+        run: python scripts/smoke_test.py
+
+  # Builds the container image on every pull request, so a broken Dockerfile is caught before
+  # merge, and pushes it to Docker Hub when a bumped version lands on main. The token needs
+  # write access to massyn/posture (Docker Hub personal access token: Read & Write).
+  docker:
+    needs: [version-check, test]
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Get version
+        id: version
+        run: |
+          version=$(grep -oP '(?<=__version__ = ")[^"]+' src/posture/__init__.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: |
+            massyn/posture:${{ steps.version.outputs.version }}
+            massyn/posture:latest
+
   publish:
     needs: [version-check, test]
     # Versions exist only for PyPI releases: CI-only and dev-dependency changes merge without a
@@ -105,7 +189,7 @@ jobs:
     # request a short-lived credential that PyPI exchanges for an upload token, and the action
     # attaches signed build attestations automatically.
     permissions:
-      contents: read
+      contents: write # create the tag and GitHub Release
       id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -131,6 +215,16 @@ jobs:
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1 (v1.14.3)
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" dist/* \
+              --title "v${VERSION}" \
+              --target "${GITHUB_SHA}" \
+              --generate-notes
 
       - name: Announce on Mastodon
         env:

@@ -42,7 +42,7 @@ _DOTENV_KEYS = frozenset(dotenv_values(_dotenv_path)) - frozenset(os.environ)
 load_dotenv(_dotenv_path)
 logger.debug("loaded .env via python-dotenv")
 
-__version__ = "1.19.2"
+__version__ = "1.20.0"
 
 __all__ = [
     "CCM",
@@ -83,6 +83,7 @@ def _register_sources() -> None:
     from posture.collectors.defender_for_cloud import DefenderForCloudCollector
     from posture.collectors.dependency_track import DependencyTrackCollector
     from posture.collectors.dnsimple import DnsimpleCollector
+    from posture.collectors.docker import DockerCollector
     from posture.collectors.drata import DrataCollector
     from posture.collectors.duo import DuoCollector
     from posture.collectors.endoflife import EndoflifeCollector
@@ -100,6 +101,7 @@ def _register_sources() -> None:
     from posture.collectors.kandji import KandjiCollector
     from posture.collectors.knowbe4 import Knowbe4Collector
     from posture.collectors.macadmins import MacadminsCollector
+    from posture.collectors.mailgun import MailgunCollector
     from posture.collectors.mde import MdeCollector
     from posture.collectors.miro import MiroCollector
     from posture.collectors.nullify import NullifyCollector
@@ -147,6 +149,7 @@ def _register_sources() -> None:
     _SOURCES["defender_for_cloud"] = DefenderForCloudCollector
     _SOURCES["dependency_track"] = DependencyTrackCollector
     _SOURCES["dnsimple"] = DnsimpleCollector
+    _SOURCES["docker"] = DockerCollector
     _SOURCES["drata"] = DrataCollector
     _SOURCES["duo"] = DuoCollector
     _SOURCES["endoflife"] = EndoflifeCollector
@@ -163,6 +166,7 @@ def _register_sources() -> None:
     _SOURCES["knowbe4"] = Knowbe4Collector
     _SOURCES["macadmins"] = MacadminsCollector
     _SOURCES["mde"] = MdeCollector
+    _SOURCES["mailgun"] = MailgunCollector
     _SOURCES["miro"] = MiroCollector
     _SOURCES["nullify"] = NullifyCollector
     _SOURCES["obsidian"] = ObsidianCollector
