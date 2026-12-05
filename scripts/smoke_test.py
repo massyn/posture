@@ -41,7 +41,6 @@ DEFAULT_SOURCES = [
     "uptimerobot",
     "sonarcloud",
     "healthchecks",
-    "aikido",
     "docker",
     "mailgun",
 ]

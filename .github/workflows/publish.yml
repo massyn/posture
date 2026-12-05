@@ -134,8 +134,6 @@ jobs:
           SONARCLOUD_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
           SONARCLOUD_ORGANIZATION: ${{ secrets.SONARCLOUD_ORGANIZATION }}
           HEALTHCHECKS_TOKEN: ${{ secrets.HEALTHCHECKS_TOKEN }}
-          AIKIDO_CLIENT_ID: ${{ secrets.AIKIDO_CLIENT_ID }}
-          AIKIDO_SECRET_KEY: ${{ secrets.AIKIDO_SECRET_KEY }}
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
           MAILGUN_API_KEY: ${{ secrets.MAILGUN_API_KEY }}
