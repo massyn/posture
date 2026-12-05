@@ -263,6 +263,7 @@ jobs:
               pip install --upgrade posture
 
           🐍 PyPI: https://pypi.org/project/posture/${VERSION}/
+          🐳 Docker: https://hub.docker.com/r/massyn/posture
           🧑‍💻 GitHub: https://github.com/massyn/posture
 
           #posture #compliance #python #devsecops
