@@ -121,7 +121,8 @@ jobs:
 
       - name: Install package
         run: |
-          pip install -q --only-binary :all: -e .
+          pip install -q --require-hashes --only-binary :all: -r requirements-smoke.txt
+          pip install -q -e . --no-deps
 
       # Prints the posturecollect output and the size of every parquet file, then deletes them.
       # Secrets are set on this step only. GitHub does not allow a secret name starting with
