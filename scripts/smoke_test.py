@@ -43,6 +43,7 @@ DEFAULT_SOURCES = [
     "healthchecks",
     "aikido",
     "docker",
+    "mailgun",
 ]
 
 POSTURECOLLECT = [sys.executable, "-m", "posture.cli"]

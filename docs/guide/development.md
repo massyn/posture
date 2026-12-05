@@ -55,7 +55,7 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
 The sources are `macadmins` and `endoflife` (no credentials) plus `cloudflare`, `github`,
-`uptimerobot`, `sonarcloud`, `healthchecks`, `aikido` and `docker`. The job runs on pull
+`uptimerobot`, `sonarcloud`, `healthchecks`, `aikido`, `docker` and `mailgun`. The job runs on pull
 requests only, never on `main`, and only when the version is bumped, so a change that will
 release is tested before it merges. Make `smoke-test` a required status check in the "Protect
 main" ruleset so a branch cannot merge unless it passed. GitHub only offers a check for
@@ -88,6 +88,7 @@ so the job fails.
 | `AIKIDO_SECRET_KEY` | `AIKIDO_SECRET_KEY` | `aikido` |
 | `DOCKER_USERNAME` | `DOCKER_USERNAME` | `docker` |
 | `DOCKER_TOKEN` | `DOCKER_TOKEN` | `docker` |
+| `MAILGUN_API_KEY` | `MAILGUN_API_KEY` | `mailgun` |
 
 GitHub does not allow a secret name that starts with `GITHUB_`, so the GitHub token is stored
 as `POSTURE_GITHUB_TOKEN` and the job passes it to posture as `GITHUB_TOKEN`. Give the token
@@ -98,7 +99,7 @@ GitHub one, and load that file with `gh secret set --env-file`. This sends the v
 GitHub and prints none of them:
 
 ```powershell
-$keys = 'CLOUDFLARE_API_TOKEN','GITHUB_TOKEN','UPTIME_ROBOT_TOKEN','SONARCLOUD_TOKEN','SONARCLOUD_ORGANIZATION','HEALTHCHECKS_TOKEN','AIKIDO_CLIENT_ID','AIKIDO_SECRET_KEY','DOCKER_USERNAME','DOCKER_TOKEN'
+$keys = 'CLOUDFLARE_API_TOKEN','GITHUB_TOKEN','UPTIME_ROBOT_TOKEN','SONARCLOUD_TOKEN','SONARCLOUD_ORGANIZATION','HEALTHCHECKS_TOKEN','AIKIDO_CLIENT_ID','AIKIDO_SECRET_KEY','DOCKER_USERNAME','DOCKER_TOKEN','MAILGUN_API_KEY'
 $lines = Get-Content .env | Where-Object { $_ -match "^($($keys -join '|'))=" } | ForEach-Object { $_ -replace '^GITHUB_TOKEN=', 'POSTURE_GITHUB_TOKEN=' }
 $tmp = Join-Path $env:TEMP 'posture-secrets.env'
 [IO.File]::WriteAllLines($tmp, $lines)

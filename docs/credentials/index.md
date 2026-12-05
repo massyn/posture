@@ -28,6 +28,7 @@ For anyone provisioning access for a collector. Each runbook creates a read-only
 - [Kandji](kandji.md)
 - [KnowBe4](knowbe4.md)
 - [MacAdmins SOFA Feed](macadmins.md)
+- [Mailgun](mailgun.md)
 - [Microsoft Defender for Cloud](defender_for_cloud.md)
 - [Microsoft Defender for Endpoint](mde.md)
 - [Microsoft Intune](intune.md)

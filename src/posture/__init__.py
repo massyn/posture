@@ -101,6 +101,7 @@ def _register_sources() -> None:
     from posture.collectors.kandji import KandjiCollector
     from posture.collectors.knowbe4 import Knowbe4Collector
     from posture.collectors.macadmins import MacadminsCollector
+    from posture.collectors.mailgun import MailgunCollector
     from posture.collectors.mde import MdeCollector
     from posture.collectors.miro import MiroCollector
     from posture.collectors.nullify import NullifyCollector
@@ -165,6 +166,7 @@ def _register_sources() -> None:
     _SOURCES["knowbe4"] = Knowbe4Collector
     _SOURCES["macadmins"] = MacadminsCollector
     _SOURCES["mde"] = MdeCollector
+    _SOURCES["mailgun"] = MailgunCollector
     _SOURCES["miro"] = MiroCollector
     _SOURCES["nullify"] = NullifyCollector
     _SOURCES["obsidian"] = ObsidianCollector
