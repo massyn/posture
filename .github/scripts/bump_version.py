@@ -5,15 +5,21 @@ and raises the patch number by one (0.3.1 -> 0.3.2). Tests that assert the versi
 are updated too, so the bump does not break them. Used by the dependabot-version-bump workflow so a
 Dependabot merge to main publishes a new release instead of failing on a version that already exists.
 
-    python bump_version.py [--root DIR] [--base DIR]
+    python bump_version.py [--root DIR] [--base DIR] [--check-pypi PACKAGE]
 
 --base: the checkout of the base branch. If the version under --root already differs from it, a bump has
 been made, so nothing is changed (stops a second bump when Dependabot rebases the branch).
+
+--check-pypi PACKAGE: fetch the published version from PyPI. If local <= published, bump automatically.
+If local is already ahead, print a message and exit without changing anything. Use this locally before
+pushing to avoid CI failing on a version that already exists on PyPI.
 """
 
 import argparse
+import json
 import re
 import sys
+import urllib.request
 from pathlib import Path
 
 VERSION = r"\d+\.\d+\.\d+"
@@ -44,13 +50,29 @@ def single_version(versions: dict[Path, str], where: str) -> str:
     return next(iter(versions.values()))
 
 
+def pypi_version(package: str) -> str:
+    url = f"https://pypi.org/pypi/{package}/json"
+    with urllib.request.urlopen(url) as resp:
+        return json.load(resp)["info"]["version"]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--root", type=Path, default=Path("."))
     ap.add_argument("--base", type=Path)
+    ap.add_argument("--check-pypi", metavar="PACKAGE")
     args = ap.parse_args()
 
     current = single_version(read_versions(args.root), str(args.root))
+
+    if args.check_pypi:
+        from packaging.version import Version
+        published = pypi_version(args.check_pypi)
+        if Version(current) > Version(published):
+            print(f"local={current}  published={published} — already ahead, nothing to do")
+            return
+        print(f"local={current}  published={published} — bumping")
+
     if args.base and single_version(read_versions(args.base), str(args.base)) != current:
         print(f"version {current} already differs from the base branch; nothing to do")
         return
