@@ -751,6 +751,43 @@ def _use_portable_output() -> None:
             stream.reconfigure(encoding="utf-8", newline="\n")
 
 
+_OBJECT_ENV: dict[str, tuple[str, str]] = {
+    "s3": ("POSTURE_S3_BUCKET", "POSTURE_S3_PREFIX"),
+    "gcs": ("POSTURE_GCS_BUCKET", "POSTURE_GCS_PREFIX"),
+}
+
+
+def _resolve_backends(
+    mode: str,
+) -> tuple[list[str], dict[str, tuple[str, str]]]:
+    """Return active table backend keys and object backend config."""
+    backend_keys = _active_backend_keys()
+    object_backends: dict[str, tuple[str, str]] = {}
+    for key in _active_object_backend_keys():
+        bucket_var, prefix_var = _OBJECT_ENV[key]
+        bucket = os.environ.get(bucket_var, "")
+        prefix = os.environ.get(prefix_var, "").rstrip("/")
+        if bucket:
+            object_backends[key] = (bucket, prefix)
+    return backend_keys, object_backends
+
+
+def _log_active_backends(
+    backend_keys: list[str],
+    object_backends: dict[str, tuple[str, str]],
+    mode: str,
+) -> None:
+    if backend_keys:
+        logger.info(
+            "Database backends active: %s (mode=%s)", ", ".join(backend_keys), mode
+        )
+    for key, (bucket, prefix) in object_backends.items():
+        effective = _backend_mode(key, mode)
+        scheme = "gs" if key == "gcs" else "s3"
+        dest = f"{scheme}://{bucket}/{prefix}" if prefix else f"{scheme}://{bucket}"
+        logger.info("%s upload active: %s (mode=%s)", key.upper(), dest, effective)
+
+
 def main(argv: list[str] | None = None) -> int:
     # Before parsing: --help/--version print from inside the parser.
     _use_portable_output()
@@ -789,21 +826,7 @@ def main(argv: list[str] | None = None) -> int:
         print(*dry_run_lines(sources), sep="\n")
         return 0
 
-    backend_keys = _active_backend_keys()
-    object_backend_keys = _active_object_backend_keys()
-
-    # Build object_backends: key -> (bucket, prefix)
-    _object_env = {
-        "s3": ("POSTURE_S3_BUCKET", "POSTURE_S3_PREFIX"),
-        "gcs": ("POSTURE_GCS_BUCKET", "POSTURE_GCS_PREFIX"),
-    }
-    object_backends: dict[str, tuple[str, str]] = {}
-    for key in object_backend_keys:
-        bucket_var, prefix_var = _object_env[key]
-        bucket = os.environ.get(bucket_var, "")
-        prefix = os.environ.get(prefix_var, "").rstrip("/")
-        if bucket:
-            object_backends[key] = (bucket, prefix)
+    backend_keys, object_backends = _resolve_backends(args.mode)
 
     logger.info(
         "Collecting %d source(s) with --thread %d: %s",
@@ -811,15 +834,7 @@ def main(argv: list[str] | None = None) -> int:
         args.thread,
         ", ".join(sorted(sources)),
     )
-    if backend_keys:
-        logger.info(
-            "Database backends active: %s (mode=%s)", ", ".join(backend_keys), args.mode
-        )
-    for key, (bucket, prefix) in object_backends.items():
-        effective = _backend_mode(key, args.mode)
-        scheme = "gs" if key == "gcs" else "s3"
-        dest = f"{scheme}://{bucket}/{prefix}" if prefix else f"{scheme}://{bucket}"
-        logger.info("%s upload active: %s (mode=%s)", key.upper(), dest, effective)
+    _log_active_backends(backend_keys, object_backends, args.mode)
 
     return _run_collection(args, output_dir, sources, backend_keys, object_backends)
 
