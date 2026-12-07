@@ -160,10 +160,25 @@ POSTURE_S3_BUCKET=my-bucket POSTURE_S3_PREFIX=posture/daily posturecollect
 # s3://my-bucket/posture/daily/crowdstrike_hosts.parquet etc.
 ```
 
-With `--history`, the S3 key is reorganised into a date-partitioned layout:
-`[prefix/]YYYY/MM/DD/<source>_<resource>.parquet`. Each day's files land in
-their own date folder, so the bucket partitions naturally for tools like Athena
-or S3 Select that benefit from date-prefix filtering.
+The `--mode` flag (or `POSTURE_MODE`) controls object key layout as well as database write behaviour:
+
+- `append` (default): key is `[prefix/]YYYY/MM/DD/<source>_<resource>.parquet`
+  using today's date. Each run adds a new object so the bucket retains the full
+  history, and the date prefix makes it queryable by tools like Athena, S3 Select
+  or BigQuery external tables.
+- `truncate`: key is `[prefix/]<source>_<resource>.parquet`. Each run overwrites
+  the same object.
+
+Each backend can override the global mode with its own variable:
+`POSTURE_S3_MODE`, `POSTURE_GCS_MODE`, `POSTURE_POSTGRES_MODE`,
+`POSTURE_BIGQUERY_MODE`, `POSTURE_SNOWFLAKE_MODE`. The per-backend variable
+takes precedence when set, otherwise `POSTURE_MODE` applies.
+
+```bash
+# Archive history to GCS, but BigQuery always holds only the latest data
+POSTURE_MODE=append
+POSTURE_BIGQUERY_MODE=truncate
+```
 
 `boto3` must be installed (`pip install posture[s3]`). AWS credentials are
 read from the standard boto3 chain: `AWS_ACCESS_KEY_ID` /
@@ -185,9 +200,16 @@ posturecollect
 
 | Variable | Backend | Does |
 |---|---|---|
-| `POSTURE_MODE` | Postgres, BigQuery, Snowflake | Write mode: `append` (default) or `truncate` |
+| `POSTURE_MODE` | All backends | Default write mode: `append` (default) or `truncate` |
+| `POSTURE_S3_MODE` | S3 | Override mode for S3 only |
+| `POSTURE_GCS_MODE` | GCS | Override mode for GCS only |
+| `POSTURE_POSTGRES_MODE` | Postgres | Override mode for Postgres only |
+| `POSTURE_BIGQUERY_MODE` | BigQuery | Override mode for BigQuery only |
+| `POSTURE_SNOWFLAKE_MODE` | Snowflake | Override mode for Snowflake only |
 | `POSTURE_S3_BUCKET` | S3 | Bucket name; activates S3 upload when set |
 | `POSTURE_S3_PREFIX` | S3 | Optional key prefix under the bucket |
+| `POSTURE_GCS_BUCKET` | GCS | Bucket name; activates GCS upload when set |
+| `POSTURE_GCS_PREFIX` | GCS | Optional object prefix under the bucket |
 | `POSTURE_POSTGRES_DSN` | Postgres | Connection string (alternative to discrete keys) |
 | `POSTURE_POSTGRES_HOST` | Postgres | Hostname |
 | `POSTURE_POSTGRES_PORT` | Postgres | Port (default 5432) |

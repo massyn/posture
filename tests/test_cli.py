@@ -176,7 +176,7 @@ def test_collect_source_reports_failed_table_in_summary(
     monkeypatch.setattr(cli, "CCM", _raise_source_unknown)
 
     results = cli._collect_source(
-        "macadmins", [], tmp_path, [], "", "", history=False, mode="append"
+        "macadmins", [], tmp_path, [], {}, history=False, mode="append"
     )
 
     assert results == [
@@ -215,10 +215,8 @@ def test_collect_resource_types_columns_from_manifest_not_first_page(
             path,
             tmp_path,
             [],
-            "",
-            "",
+            {},
             mode="append",
-            history=False,
         )
         == 2
     )
@@ -319,8 +317,7 @@ def test_collect_source_records_seconds_per_table(monkeypatch, tmp_path: Path) -
         path,
         output_dir,
         table_backends,
-        s3_bucket,
-        s3_prefix,
+        object_backends,
         *,
         mode,
     ) -> int:
@@ -335,8 +332,7 @@ def test_collect_source_records_seconds_per_table(monkeypatch, tmp_path: Path) -
         ["ok_table", "broken"],
         tmp_path,
         [],
-        "",
-        "",
+        {},
         history=False,
         mode="append",
     )

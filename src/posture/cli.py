@@ -137,6 +137,9 @@ logger = logging.getLogger("posture.cli")
 #: Table-based backends auto-activated by their env vars.
 _TABLE_BACKENDS = ("postgres", "bigquery", "snowflake")
 
+#: Object-storage backends auto-activated by their env vars.
+_OBJECT_BACKENDS = ("s3", "gcs")
+
 _ARG_FLAGS = {
     "include": "--include",
     "also": "--also",
@@ -273,9 +276,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         default=None,
         metavar="MODE",
         help=(
-            "write mode for database backends (postgres/bigquery/snowflake): "
-            "'append' inserts rows alongside existing ones, "
-            "'truncate' deletes the current tenancy's rows first "
+            "write mode for all backends: "
+            "'append' adds rows / uses date-partitioned object keys, "
+            "'truncate' replaces rows / overwrites object keys; "
+            "override per-backend with POSTURE_{S3,GCS,POSTGRES,BIGQUERY,SNOWFLAKE}_MODE "
             "(default: $POSTURE_MODE, else append)"
         ),
     )
@@ -392,6 +396,36 @@ def _output_path(output_dir: Path, table: str, *, history: bool) -> Path:
     return output_dir / f"{table}.parquet"
 
 
+def _backend_mode(backend_key: str, default_mode: str) -> str:
+    """Return the effective write mode for one backend.
+
+    Checks ``POSTURE_{BACKEND}_MODE`` first; falls back to ``default_mode``
+    (the global ``POSTURE_MODE`` / ``--mode`` value).
+    """
+    env_var = f"POSTURE_{backend_key.upper()}_MODE"
+    raw = os.environ.get(env_var, "").strip().lower()
+    if raw in ("append", "truncate"):
+        return raw
+    if raw:
+        raise SystemExit(f"{env_var}={raw!r} is not valid; use 'append' or 'truncate'")
+    return default_mode
+
+
+def _active_object_backend_keys() -> list[str]:
+    """Return object-storage backend keys whose required env vars are present."""
+    from posture.storage import _backend_class  # type: ignore[attr-defined]
+
+    active = []
+    for key in _OBJECT_BACKENDS:
+        cls = _backend_class(key)
+        required = [
+            f"{cls.env_prefix}_{k.upper()}" for k, req in cls.config_keys.items() if req
+        ]
+        if required and all(os.environ.get(v) for v in required):
+            active.append(key)
+    return active
+
+
 def _active_backend_keys() -> list[str]:
     """Return backend keys whose required env vars are all present.
 
@@ -424,17 +458,17 @@ def _s3_upload(
     output_dir: Path,
     bucket: str,
     prefix: str,
+    stem: str,
     *,
-    history: bool,
+    mode: str,
 ) -> None:
     """Upload a completed local parquet file to S3.
 
-    Without ``--history``, the key mirrors the local filename:
-    ``[prefix/]source_resource.parquet``.
+    ``mode="append"`` (default): key is ``[prefix/]YYYY/MM/DD/stem.parquet``
+    using today's date, so each run adds a new object and S3 retains full history.
 
-    With ``--history`` the local path is ``source_resource/YYYY.MM.DD.parquet``;
-    the S3 key is reorganised into ``[prefix/]YYYY/MM/DD/source_resource.parquet``
-    so objects partition naturally by date.
+    ``mode="truncate"``: key is ``[prefix/]stem.parquet``, overwriting the same
+    object each run.
     """
     try:
         import boto3
@@ -443,14 +477,11 @@ def _s3_upload(
             "boto3 is required for S3 upload; install with `pip install posture[s3]`",
             source="posture_s3",
         ) from exc
-    if history:
-        # local: <stem>/<YYYY.MM.DD>.parquet  →  S3: YYYY/MM/DD/<stem>.parquet
-        parts = local_path.relative_to(output_dir).parts
-        stem = parts[0]
-        # filename is YYYY.MM.DD.parquet; strip suffix then split on "."
-        date_parts = Path(parts[1]).stem.split(".")  # ["YYYY", "MM", "DD"]
-        date_key = "/".join(date_parts)
-        rel = f"{date_key}/{stem}.parquet"
+    if mode == "append":
+        from datetime import date
+
+        today = date.today()
+        rel = f"{today.year:04d}/{today.month:02d}/{today.day:02d}/{stem}.parquet"
     else:
         rel = local_path.relative_to(output_dir).as_posix()
     key = f"{prefix}/{rel}" if prefix else rel
@@ -469,17 +500,57 @@ def _s3_upload(
     logger.info("s3: uploaded s3://%s/%s", bucket, key)
 
 
+def _gcs_upload(
+    local_path: Path,
+    bucket: str,
+    prefix: str,
+    stem: str,
+    *,
+    mode: str,
+) -> None:
+    """Upload a completed local parquet file to GCS.
+
+    ``mode="append"``: blob path is ``[prefix/]YYYY/MM/DD/stem.parquet``.
+    ``mode="truncate"``: blob path is ``[prefix/]stem.parquet``.
+    """
+    try:
+        from google.cloud import storage as gcs
+    except ImportError as exc:
+        raise StorageConfigError(
+            "google-cloud-storage is required for GCS upload; "
+            "install with `pip install posture[gcs]`",
+            source="posture_gcs",
+        ) from exc
+    if mode == "append":
+        from datetime import date
+
+        today = date.today()
+        rel = f"{today.year:04d}/{today.month:02d}/{today.day:02d}/{stem}.parquet"
+    else:
+        rel = f"{stem}.parquet"
+    blob_name = f"{prefix}/{rel}" if prefix else rel
+    try:
+        client = gcs.Client()
+        bkt = client.bucket(bucket)
+        blob = bkt.blob(blob_name)
+        with local_path.open("rb") as fh:
+            blob.upload_from_file(fh, content_type="application/octet-stream")
+    except Exception as exc:
+        raise StorageWriteError(
+            f"GCS upload failed for '{blob_name}': {exc}", source="posture_gcs"
+        ) from exc
+    logger.info("gcs: uploaded gs://%s/%s", bucket, blob_name)
+
+
 def _push_to_backends(
     path: Path,
     output_dir: Path,
     stem: str,
     column_types: dict[str, str],
-    table_backends: list[Any],
-    s3_bucket: str,
-    s3_prefix: str,
+    table_backends: list[tuple[str, Any]],
+    object_backends: dict[str, tuple[str, str]],
     *,
     mode: str,
-    history: bool,
 ) -> None:
     """Push a completed local parquet file to every active backend.
 
@@ -493,15 +564,26 @@ def _push_to_backends(
         pf = pq.ParquetFile(path)
         for batch in pf.iter_batches():
             page = batch.to_pandas()
-            for backend in table_backends:
+            for backend_key, backend in table_backends:
+                effective_mode = _backend_mode(backend_key, mode)
                 # schema=column_types ensures the backend uses the manifest's
                 # declared SQL types (str/int/float/bool/datetime/json) rather
                 # than inferring them from the DataFrame's dtypes, which can
                 # differ from declared types when a column was all-null.
-                backend.write_page(page, stem, mode=mode, schema=column_types)
+                backend.write_page(page, stem, mode=effective_mode, schema=column_types)
 
-    if s3_bucket:
-        _s3_upload(path, output_dir, s3_bucket, s3_prefix, history=history)
+    for backend_key, (bucket, prefix) in object_backends.items():
+        effective_mode = _backend_mode(backend_key, mode)
+        if backend_key == "s3":
+            _s3_upload(path, output_dir, bucket, prefix, stem, mode=effective_mode)
+        elif backend_key == "gcs":
+            _gcs_upload(
+                local_path=path,
+                bucket=bucket,
+                prefix=prefix,
+                stem=stem,
+                mode=effective_mode,
+            )
 
 
 def _collect_resource(
@@ -510,19 +592,17 @@ def _collect_resource(
     stem: str,
     path: Path,
     output_dir: Path,
-    table_backends: list[Any],
-    s3_bucket: str,
-    s3_prefix: str,
+    table_backends: list[tuple[str, Any]],
+    object_backends: dict[str, tuple[str, str]],
     *,
     mode: str,
-    history: bool,
 ) -> int:
     """Stream ``resource`` page-by-page into a local parquet file at ``path``.
 
     Once the local file is complete, pushes it to any active table backends
-    and S3. Backends never see partial data: they are only written after the
-    local file has been fully written and renamed into place, so a mid-run
-    failure leaves them untouched.
+    and object-storage backends. Backends never see partial data: they are
+    only written after the local file has been fully written and renamed into
+    place, so a mid-run failure leaves them untouched.
 
     Writes locally to a ``.tmp`` sibling and only renames into place once
     every page has been written without error.
@@ -552,10 +632,8 @@ def _collect_resource(
             stem,
             column_types,
             table_backends,
-            s3_bucket,
-            s3_prefix,
+            object_backends,
             mode=mode,
-            history=history,
         )
     return record_count
 
@@ -565,8 +643,7 @@ def _collect_source(
     resources: list[str],
     output_dir: Path,
     backend_keys: list[str],
-    s3_bucket: str,
-    s3_prefix: str,
+    object_backends: dict[str, tuple[str, str]],
     *,
     history: bool,
     mode: str,
@@ -592,10 +669,11 @@ def _collect_source(
     # is isolated to this thread.
     from posture.storage import open_storage
 
-    table_backends: list[Any] = []
+    # List of (key, instance) so per-backend mode can be resolved later.
+    table_backends: list[tuple[str, Any]] = []
     for key in backend_keys:
         try:
-            table_backends.append(open_storage(key))
+            table_backends.append((key, open_storage(key)))
         except PostureError as exc:
             logger.warning("%s: skipping %s backend: %s", source, key, exc)
 
@@ -613,10 +691,8 @@ def _collect_source(
                 path,
                 output_dir,
                 table_backends,
-                s3_bucket,
-                s3_prefix,
+                object_backends,
                 mode=mode,
-                history=history,
             )
         except PostureError as exc:
             seconds = time.monotonic() - started
@@ -714,8 +790,20 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     backend_keys = _active_backend_keys()
-    s3_bucket = os.environ.get("POSTURE_S3_BUCKET", "")
-    s3_prefix = os.environ.get("POSTURE_S3_PREFIX", "").rstrip("/")
+    object_backend_keys = _active_object_backend_keys()
+
+    # Build object_backends: key -> (bucket, prefix)
+    _object_env = {
+        "s3": ("POSTURE_S3_BUCKET", "POSTURE_S3_PREFIX"),
+        "gcs": ("POSTURE_GCS_BUCKET", "POSTURE_GCS_PREFIX"),
+    }
+    object_backends: dict[str, tuple[str, str]] = {}
+    for key in object_backend_keys:
+        bucket_var, prefix_var = _object_env[key]
+        bucket = os.environ.get(bucket_var, "")
+        prefix = os.environ.get(prefix_var, "").rstrip("/")
+        if bucket:
+            object_backends[key] = (bucket, prefix)
 
     logger.info(
         "Collecting %d source(s) with --thread %d: %s",
@@ -727,13 +815,13 @@ def main(argv: list[str] | None = None) -> int:
         logger.info(
             "Database backends active: %s (mode=%s)", ", ".join(backend_keys), args.mode
         )
-    if s3_bucket:
-        dest = f"s3://{s3_bucket}/{s3_prefix}" if s3_prefix else f"s3://{s3_bucket}"
-        logger.info("S3 upload active: %s", dest)
+    for key, (bucket, prefix) in object_backends.items():
+        effective = _backend_mode(key, args.mode)
+        scheme = "gs" if key == "gcs" else "s3"
+        dest = f"{scheme}://{bucket}/{prefix}" if prefix else f"{scheme}://{bucket}"
+        logger.info("%s upload active: %s (mode=%s)", key.upper(), dest, effective)
 
-    return _run_collection(
-        args, output_dir, sources, backend_keys, s3_bucket, s3_prefix
-    )
+    return _run_collection(args, output_dir, sources, backend_keys, object_backends)
 
 
 def _run_collection(
@@ -741,8 +829,7 @@ def _run_collection(
     output_dir: Path,
     sources: dict[str, list[str]],
     backend_keys: list[str],
-    s3_bucket: str,
-    s3_prefix: str,
+    object_backends: dict[str, tuple[str, str]],
 ) -> int:
     all_results: list[dict[str, Any]] = []
     recorder = HostRecorder(enabled=args.record_hosts)
@@ -754,8 +841,7 @@ def _run_collection(
                 resources,
                 output_dir,
                 backend_keys,
-                s3_bucket,
-                s3_prefix,
+                object_backends,
                 history=args.history,
                 mode=args.mode,
             ): source
