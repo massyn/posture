@@ -175,7 +175,9 @@ def test_collect_source_reports_failed_table_in_summary(
 
     monkeypatch.setattr(cli, "CCM", _raise_source_unknown)
 
-    results = cli._collect_source("macadmins", [], tmp_path, history=False)
+    results = cli._collect_source(
+        "macadmins", [], tmp_path, [], "", "", history=False, mode="append"
+    )
 
     assert results == [
         {
@@ -205,7 +207,20 @@ def test_collect_resource_types_columns_from_manifest_not_first_page(
                 yield df
 
     path = tmp_path / "fake_issues.parquet"
-    assert cli._collect_resource(FakeCCM(), "issues", path) == 2
+    assert (
+        cli._collect_resource(
+            FakeCCM(),
+            "issues",
+            "fake_issues",
+            path,
+            tmp_path,
+            [],
+            "",
+            "",
+            mode="append",
+        )
+        == 2
+    )
 
     table = pq.read_table(path)
     assert table.column("reason").to_pylist() == [None, "fixed"]
@@ -296,7 +311,18 @@ def test_collect_source_records_seconds_per_table(monkeypatch, tmp_path: Path) -
     monkeypatch.setattr(cli.time, "monotonic", lambda: next(ticks))
     monkeypatch.setattr(cli, "CCM", lambda source: object())
 
-    def fake_collect(ccm, resource: str, path: Path) -> int:
+    def fake_collect(
+        ccm,
+        resource,
+        stem,
+        path,
+        output_dir,
+        table_backends,
+        s3_bucket,
+        s3_prefix,
+        *,
+        mode,
+    ) -> int:
         if resource == "broken":
             raise PostureError("boom")
         return 7
@@ -304,7 +330,14 @@ def test_collect_source_records_seconds_per_table(monkeypatch, tmp_path: Path) -
     monkeypatch.setattr(cli, "_collect_resource", fake_collect)
 
     results = cli._collect_source(
-        "src", ["ok_table", "broken"], tmp_path, history=False
+        "src",
+        ["ok_table", "broken"],
+        tmp_path,
+        [],
+        "",
+        "",
+        history=False,
+        mode="append",
     )
 
     assert [(r["table"], r["seconds"]) for r in results] == [

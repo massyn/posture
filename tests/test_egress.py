@@ -75,7 +75,9 @@ def test_records_lookups_made_from_many_threads(lookups) -> None:
     assert recorder.hosts == ["h0.example:443", "h1.example:443", "h2.example:443"]
 
 
-def _stub_collect_source(source, resources, output_dir, *, history):
+def _stub_collect_source(
+    source, resources, output_dir, backend_keys, s3_bucket, s3_prefix, *, history, mode
+):
     socket.getaddrinfo("api.example.com", 443)
     socket.getaddrinfo("api.example.com", 443)
     return [{"table": source, "records": 0, "seconds": 0.0, "status": "ok"}]
@@ -107,7 +109,7 @@ def test_record_hosts_prints_nothing_when_no_host_was_contacted(
     monkeypatch.setattr(
         cli,
         "_collect_source",
-        lambda source, resources, output_dir, *, history: [
+        lambda source, resources, output_dir, backend_keys, s3_bucket, s3_prefix, *, history, mode: [
             {"table": source, "records": 0, "seconds": 0.0, "status": "ok"}
         ],
     )
