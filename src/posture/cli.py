@@ -453,6 +453,33 @@ def _active_backend_keys() -> list[str]:
     return active
 
 
+def _object_key(stem: str, prefix: str, *, mode: str) -> str:
+    """Return the object key for an upload.
+
+    ``mode="append"``: Hive-partitioned layout so Athena/Glue/Spark discover
+    partitions automatically::
+
+        [prefix/]<stem>/year=YYYY/month=MM/day=DD/<stem>.parquet
+
+    ``mode="truncate"``: flat key, overwritten each run::
+
+        [prefix/]<stem>.parquet
+    """
+    if mode == "append":
+        from datetime import date
+
+        today = date.today()
+        rel = (
+            f"{stem}/year={today.year:04d}"
+            f"/month={today.month:02d}"
+            f"/day={today.day:02d}"
+            f"/{stem}.parquet"
+        )
+    else:
+        rel = f"{stem}.parquet"
+    return f"{prefix}/{rel}" if prefix else rel
+
+
 def _s3_upload(
     local_path: Path,
     output_dir: Path,
@@ -462,14 +489,7 @@ def _s3_upload(
     *,
     mode: str,
 ) -> None:
-    """Upload a completed local parquet file to S3.
-
-    ``mode="append"`` (default): key is ``[prefix/]YYYY/MM/DD/stem.parquet``
-    using today's date, so each run adds a new object and S3 retains full history.
-
-    ``mode="truncate"``: key is ``[prefix/]stem.parquet``, overwriting the same
-    object each run.
-    """
+    """Upload a completed local parquet file to S3."""
     try:
         import boto3
     except ImportError as exc:
@@ -477,14 +497,7 @@ def _s3_upload(
             "boto3 is required for S3 upload; install with `pip install posture[s3]`",
             source="posture_s3",
         ) from exc
-    if mode == "append":
-        from datetime import date
-
-        today = date.today()
-        rel = f"{today.year:04d}/{today.month:02d}/{today.day:02d}/{stem}.parquet"
-    else:
-        rel = local_path.relative_to(output_dir).as_posix()
-    key = f"{prefix}/{rel}" if prefix else rel
+    key = _object_key(stem, prefix, mode=mode)
     expected_owner = os.environ.get("POSTURE_S3_EXPECTED_BUCKET_OWNER", "")
     try:
         client = boto3.client("s3")
@@ -508,11 +521,7 @@ def _gcs_upload(
     *,
     mode: str,
 ) -> None:
-    """Upload a completed local parquet file to GCS.
-
-    ``mode="append"``: blob path is ``[prefix/]YYYY/MM/DD/stem.parquet``.
-    ``mode="truncate"``: blob path is ``[prefix/]stem.parquet``.
-    """
+    """Upload a completed local parquet file to GCS."""
     try:
         from google.cloud import storage as gcs
     except ImportError as exc:
@@ -521,14 +530,7 @@ def _gcs_upload(
             "install with `pip install posture[gcs]`",
             source="posture_gcs",
         ) from exc
-    if mode == "append":
-        from datetime import date
-
-        today = date.today()
-        rel = f"{today.year:04d}/{today.month:02d}/{today.day:02d}/{stem}.parquet"
-    else:
-        rel = f"{stem}.parquet"
-    blob_name = f"{prefix}/{rel}" if prefix else rel
+    blob_name = _object_key(stem, prefix, mode=mode)
     try:
         client = gcs.Client()
         bkt = client.bucket(bucket)
