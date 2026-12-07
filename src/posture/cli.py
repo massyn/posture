@@ -434,10 +434,14 @@ def _s3_upload(local_path: Path, output_dir: Path, bucket: str, prefix: str) -> 
         ) from exc
     rel = local_path.relative_to(output_dir).as_posix()
     key = f"{prefix}/{rel}" if prefix else rel
+    expected_owner = os.environ.get("POSTURE_S3_EXPECTED_BUCKET_OWNER", "")
     try:
         client = boto3.client("s3")
+        extra: dict[str, str] = {}
+        if expected_owner:
+            extra["ExpectedBucketOwner"] = expected_owner
         with local_path.open("rb") as fh:
-            client.put_object(Bucket=bucket, Key=key, Body=fh)
+            client.put_object(Bucket=bucket, Key=key, Body=fh, **extra)
     except Exception as exc:
         raise StorageWriteError(
             f"S3 upload failed for '{key}': {exc}", source="posture_s3"
@@ -703,6 +707,19 @@ def main(argv: list[str] | None = None) -> int:
         dest = f"s3://{s3_bucket}/{s3_prefix}" if s3_prefix else f"s3://{s3_bucket}"
         logger.info("S3 upload active: %s", dest)
 
+    return _run_collection(
+        args, output_dir, sources, backend_keys, s3_bucket, s3_prefix
+    )
+
+
+def _run_collection(
+    args: argparse.Namespace,
+    output_dir: Path,
+    sources: dict[str, list[str]],
+    backend_keys: list[str],
+    s3_bucket: str,
+    s3_prefix: str,
+) -> int:
     all_results: list[dict[str, Any]] = []
     recorder = HostRecorder(enabled=args.record_hosts)
     with recorder, ThreadPoolExecutor(max_workers=args.thread) as pool:
