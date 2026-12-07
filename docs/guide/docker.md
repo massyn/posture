@@ -49,9 +49,16 @@ The `posturecollect` settings are environment variables too:
 | `POSTURE_EXCLUDE` | Skip these |
 | `POSTURE_HISTORY` | Write one dated file per table per day instead of overwriting |
 | `POSTURE_THREAD` | How many sources to collect at once (default 3) |
-| `POSTURE_MODE` | Write mode for database backends: `append` (default) or `truncate` |
+| `POSTURE_MODE` | Default write mode for all backends: `append` (default) or `truncate` |
+| `POSTURE_S3_MODE` | Override write mode for S3 only |
+| `POSTURE_GCS_MODE` | Override write mode for GCS only |
+| `POSTURE_POSTGRES_MODE` | Override write mode for Postgres only |
+| `POSTURE_BIGQUERY_MODE` | Override write mode for BigQuery only |
+| `POSTURE_SNOWFLAKE_MODE` | Override write mode for Snowflake only |
 | `POSTURE_S3_BUCKET` | Upload each Parquet file to this S3 bucket after writing |
 | `POSTURE_S3_PREFIX` | Optional key prefix for S3 uploads |
+| `POSTURE_GCS_BUCKET` | Upload each Parquet file to this GCS bucket after writing |
+| `POSTURE_GCS_PREFIX` | Optional object prefix for GCS uploads |
 | `POSTURE_POSTGRES_DSN` | Stream each table to Postgres after writing (or use discrete host/dbname/user/password keys) |
 | `POSTURE_BIGQUERY_PROJECT_ID` | Stream each table to BigQuery after writing (also set `POSTURE_BIGQUERY_DATASET_ID`) |
 | `POSTURE_SNOWFLAKE_ACCOUNT` | Stream each table to Snowflake after writing (also set database/schema/authenticator) |
@@ -105,7 +112,28 @@ docker run --rm --env-file .env \
   massyn/posture
 ```
 
-The same pattern works for BigQuery and Snowflake — set their variables and they activate automatically. See [storage backends](cli.md#write-to-additional-storage-backends) for the full variable list.
+The same pattern works for BigQuery and Snowflake — set their variables and they activate automatically.
+
+### Per-backend mode overrides
+
+`POSTURE_MODE` sets the default for every backend. Use `POSTURE_{BACKEND}_MODE` to override it for one backend without changing the others. A common pattern is to archive history to object storage while keeping databases at the latest snapshot only:
+
+```bash
+# .env
+POSTURE_MODE=append                  # GCS and S3 build up YYYY/MM/DD/ history
+POSTURE_BIGQUERY_MODE=truncate       # BigQuery always holds just the latest data
+POSTURE_GCS_BUCKET=my-archive-bucket
+POSTURE_BIGQUERY_PROJECT_ID=my-project
+POSTURE_BIGQUERY_DATASET_ID=posture
+```
+
+```bash
+docker run --rm --env-file .env massyn/posture
+```
+
+Valid per-backend override variables: `POSTURE_S3_MODE`, `POSTURE_GCS_MODE`, `POSTURE_POSTGRES_MODE`, `POSTURE_BIGQUERY_MODE`, `POSTURE_SNOWFLAKE_MODE`. Each accepts `append` or `truncate` and takes precedence over `POSTURE_MODE` when set.
+
+See [storage backends](cli.md#write-to-additional-storage-backends) for the full variable list.
 
 ## What the image includes
 

@@ -140,33 +140,82 @@ The `--mode` flag (or `POSTURE_MODE`) controls how database backends write:
 posturecollect --mode truncate
 ```
 
-`--mode` has no effect on local Parquet or S3; those always overwrite the
-target file.
-
 ### S3
 
-Set `POSTURE_S3_BUCKET` to upload each completed Parquet file to S3. The
-object key mirrors the local path relative to the output directory:
+Set `POSTURE_S3_BUCKET` to upload each completed Parquet file to S3.
+
+`boto3` must be installed (`pip install posture[s3]`). AWS credentials are
+read from the standard boto3 chain: `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` environment variables, `~/.aws/credentials`, or an
+instance/task role.
 
 ```bash
 POSTURE_S3_BUCKET=my-bucket posturecollect
-# s3://my-bucket/crowdstrike_hosts.parquet etc.
 ```
 
 Set `POSTURE_S3_PREFIX` to place objects under a key prefix:
 
 ```bash
 POSTURE_S3_BUCKET=my-bucket POSTURE_S3_PREFIX=posture/daily posturecollect
-# s3://my-bucket/posture/daily/crowdstrike_hosts.parquet etc.
 ```
 
-With `--history`, the S3 key uses the same dated layout as the local file:
-`<prefix>/<source>_<resource>/<YYYY.MM.DD>.parquet`.
+### GCS
 
-`boto3` must be installed (`pip install posture[s3]`). AWS credentials are
-read from the standard boto3 chain: `AWS_ACCESS_KEY_ID` /
-`AWS_SECRET_ACCESS_KEY` environment variables, `~/.aws/credentials`, or an
-instance/task role.
+Set `POSTURE_GCS_BUCKET` to upload each completed Parquet file to Google Cloud Storage.
+
+`google-cloud-storage` must be installed (`pip install posture[gcs]`). GCS credentials
+are read from the standard Application Default Credentials chain: `GOOGLE_APPLICATION_CREDENTIALS`,
+`gcloud auth application-default login`, or an attached service account.
+
+```bash
+POSTURE_GCS_BUCKET=my-bucket posturecollect
+```
+
+Set `POSTURE_GCS_PREFIX` to place objects under a key prefix.
+
+### Write mode for object storage
+
+`--mode` (or `POSTURE_MODE`) applies to object storage as well as databases:
+
+- `append` (default): object key is `[prefix/]YYYY/MM/DD/<source>_<resource>.parquet`
+  using today's date. Each run adds a new object so the bucket retains the full
+  history, and the date prefix makes it queryable by tools like Athena, S3 Select
+  or BigQuery external tables.
+- `truncate`: object key is `[prefix/]<source>_<resource>.parquet`. Each run
+  overwrites the same object.
+
+```bash
+POSTURE_S3_BUCKET=my-bucket posturecollect
+# append (default): s3://my-bucket/2026/01/15/crowdstrike_hosts.parquet
+# truncate:         s3://my-bucket/crowdstrike_hosts.parquet
+```
+
+### Per-backend mode overrides
+
+`POSTURE_MODE` sets the default for every backend. Each backend can override it
+independently with its own variable — useful when you want different retention
+behaviour per destination:
+
+| Variable | Backend |
+|---|---|
+| `POSTURE_S3_MODE` | S3 |
+| `POSTURE_GCS_MODE` | GCS |
+| `POSTURE_POSTGRES_MODE` | Postgres |
+| `POSTURE_BIGQUERY_MODE` | BigQuery |
+| `POSTURE_SNOWFLAKE_MODE` | Snowflake |
+
+A per-backend variable takes precedence over `POSTURE_MODE` when set; otherwise
+the global value applies.
+
+```bash
+# Archive full history to GCS, but keep only the latest data in BigQuery
+POSTURE_MODE=append              # GCS gets YYYY/MM/DD/ date-partitioned history
+POSTURE_BIGQUERY_MODE=truncate   # BigQuery is always replaced with the latest run
+POSTURE_GCS_BUCKET=my-archive-bucket
+POSTURE_BIGQUERY_PROJECT_ID=my-project
+POSTURE_BIGQUERY_DATASET_ID=posture
+posturecollect
+```
 
 ### Combining backends
 
@@ -183,9 +232,16 @@ posturecollect
 
 | Variable | Backend | Does |
 |---|---|---|
-| `POSTURE_MODE` | Postgres, BigQuery, Snowflake | Write mode: `append` (default) or `truncate` |
+| `POSTURE_MODE` | All backends | Default write mode: `append` (default) or `truncate` |
+| `POSTURE_S3_MODE` | S3 | Override mode for S3 only |
+| `POSTURE_GCS_MODE` | GCS | Override mode for GCS only |
+| `POSTURE_POSTGRES_MODE` | Postgres | Override mode for Postgres only |
+| `POSTURE_BIGQUERY_MODE` | BigQuery | Override mode for BigQuery only |
+| `POSTURE_SNOWFLAKE_MODE` | Snowflake | Override mode for Snowflake only |
 | `POSTURE_S3_BUCKET` | S3 | Bucket name; activates S3 upload when set |
 | `POSTURE_S3_PREFIX` | S3 | Optional key prefix under the bucket |
+| `POSTURE_GCS_BUCKET` | GCS | Bucket name; activates GCS upload when set |
+| `POSTURE_GCS_PREFIX` | GCS | Optional object prefix under the bucket |
 | `POSTURE_POSTGRES_DSN` | Postgres | Connection string (alternative to discrete keys) |
 | `POSTURE_POSTGRES_HOST` | Postgres | Hostname |
 | `POSTURE_POSTGRES_PORT` | Postgres | Port (default 5432) |

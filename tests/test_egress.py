@@ -76,7 +76,7 @@ def test_records_lookups_made_from_many_threads(lookups) -> None:
 
 
 def _stub_collect_source(
-    source, resources, output_dir, backend_keys, s3_bucket, s3_prefix, *, history, mode
+    source, resources, output_dir, backend_keys, object_backends, *, history, mode
 ):
     socket.getaddrinfo("api.example.com", 443)
     socket.getaddrinfo("api.example.com", 443)
@@ -109,7 +109,7 @@ def test_record_hosts_prints_nothing_when_no_host_was_contacted(
     monkeypatch.setattr(
         cli,
         "_collect_source",
-        lambda source, resources, output_dir, backend_keys, s3_bucket, s3_prefix, *, history, mode: [
+        lambda source, resources, output_dir, backend_keys, object_backends, *, history, mode: [
             {"table": source, "records": 0, "seconds": 0.0, "status": "ok"}
         ],
     )
