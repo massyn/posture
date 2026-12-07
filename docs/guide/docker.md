@@ -49,8 +49,14 @@ The `posturecollect` settings are environment variables too:
 | `POSTURE_EXCLUDE` | Skip these |
 | `POSTURE_HISTORY` | Write one dated file per table per day instead of overwriting |
 | `POSTURE_THREAD` | How many sources to collect at once (default 3) |
+| `POSTURE_MODE` | Write mode for database backends: `append` (default) or `truncate` |
+| `POSTURE_S3_BUCKET` | Upload each Parquet file to this S3 bucket after writing |
+| `POSTURE_S3_PREFIX` | Optional key prefix for S3 uploads |
+| `POSTURE_POSTGRES_DSN` | Stream each table to Postgres after writing (or use discrete host/dbname/user/password keys) |
+| `POSTURE_BIGQUERY_PROJECT_ID` | Stream each table to BigQuery after writing (also set `POSTURE_BIGQUERY_DATASET_ID`) |
+| `POSTURE_SNOWFLAKE_ACCOUNT` | Stream each table to Snowflake after writing (also set database/schema/authenticator) |
 
-`POSTURE_OUTPUT` is already set to `/data` in the image. See [Command line](cli.md) for the full list.
+`POSTURE_OUTPUT` is already set to `/data` in the image. See [Command line: storage backends](cli.md#write-to-additional-storage-backends) for the full list of storage variables.
 
 Anything after the image name is passed to `posturecollect` as flags:
 
@@ -59,28 +65,11 @@ docker run --rm --env-file .env massyn/posture --variables
 docker run --rm --env-file .env -v "$PWD/output:/data" massyn/posture --include github.repositories
 ```
 
-## Load the data into Postgres
+## Write to Postgres
 
-`posturecollect` writes parquet only. To put a table in a database, run a short Python script in the same image: posture's [storage backends](../storage/index.md) do the writing, and the Postgres backend reads its connection from environment variables.
+Set the Postgres connection variables and `posturecollect` writes directly to your database, alongside the local Parquet files, with no extra script needed.
 
-Save this as `load.py`:
-
-```python
-from posture import CCM
-from posture.storage import write_storage
-
-ccm = CCM("endoflife")
-for table in ("products", "cycles"):
-    write_storage(
-        ccm.collect(table),
-        "postgres",
-        f"endoflife_{table}",
-        schema=ccm.column_types(table),
-    )
-    print("loaded", table)
-```
-
-To try it, start a throwaway Postgres container on its own Docker network, then run the script in the posture image on the same network. In PowerShell, end each line with a backtick instead of `\`.
+To try it, start a throwaway Postgres container on its own Docker network. In PowerShell, end each line with a backtick instead of `\`.
 
 ```bash
 docker network create posture-demo
@@ -89,12 +78,12 @@ docker run -d --rm --name posture-db --network posture-demo \
   postgres:17
 
 docker run --rm --network posture-demo \
+  -e POSTURE_INCLUDE=endoflife \
   -e POSTURE_POSTGRES_HOST=posture-db \
   -e POSTURE_POSTGRES_DBNAME=posture \
   -e POSTURE_POSTGRES_USER=posture \
   -e POSTURE_POSTGRES_PASSWORD=<password> \
-  -v "$PWD/load.py:/load.py:ro" \
-  --entrypoint python massyn/posture /load.py
+  massyn/posture
 ```
 
 Check the rows arrived:
@@ -105,7 +94,18 @@ docker exec posture-db psql -U posture -d posture -c "select count(*) from endof
 
 Clean up with `docker rm -f posture-db` and `docker network rm posture-demo`.
 
-For an existing database, leave out the throwaway container and network, and set `POSTURE_POSTGRES_HOST` (and `POSTURE_POSTGRES_PORT` if it is not 5432) to that server. You can give a single `POSTURE_POSTGRES_DSN` instead of the separate settings. To load a different source, change the source and table names in `load.py` and add `--env-file .env` to pass its credentials.
+For an existing database, leave out the throwaway container and network, and set `POSTURE_POSTGRES_HOST` (and `POSTURE_POSTGRES_PORT` if it is not 5432) to that server. You can give a single `POSTURE_POSTGRES_DSN` instead of the separate settings.
+
+By default each run appends new rows. Set `POSTURE_MODE=truncate` to replace the previous data instead:
+
+```bash
+docker run --rm --env-file .env \
+  -e POSTURE_POSTGRES_DSN=postgresql://host/db \
+  -e POSTURE_MODE=truncate \
+  massyn/posture
+```
+
+The same pattern works for BigQuery and Snowflake — set their variables and they activate automatically. See [storage backends](cli.md#write-to-additional-storage-backends) for the full variable list.
 
 ## What the image includes
 
