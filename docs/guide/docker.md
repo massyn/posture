@@ -123,7 +123,7 @@ INFO Database backends active: postgres (mode=append)
 INFO postgres: uploaded 490 record(s) to table endoflife_products (mode=append)
 ```
 
-A failed upload logs `postgres: upload to table <table> failed:` with the reason, the table shows as failed in the summary, and the run exits with a non-zero code.
+A failed upload logs `postgres: upload to table <table> failed` followed by the error, the table shows as failed in the summary, and the run exits with a non-zero code.
 
 | What you see | Cause and fix |
 | --- | --- |

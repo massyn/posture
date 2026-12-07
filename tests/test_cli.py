@@ -611,9 +611,11 @@ def test_push_to_backends_failure_does_not_stop_other_backends(
         ("bigquery", healthy),
     ]
 
+    path = _parquet_file(tmp_path)
+
     with pytest.raises(StorageWriteError, match="postgres: connection refused"):
         cli._push_to_backends(
-            _parquet_file(tmp_path),
+            path,
             tmp_path,
             "t",
             {"id": "int"},
@@ -623,7 +625,7 @@ def test_push_to_backends_failure_does_not_stop_other_backends(
         )
 
     assert healthy.rows == 2
-    assert "postgres: upload to table t failed: connection refused" in caplog.messages
+    assert "postgres: upload to table t failed" in caplog.messages
 
 
 @responses.activate
