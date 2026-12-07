@@ -107,9 +107,9 @@ Clean up with `docker rm -f posture-db` and `docker network rm posture-demo`.
 
 For an existing database, leave out the throwaway container and network, and set `POSTURE_POSTGRES_HOST` (and `POSTURE_POSTGRES_PORT` if it is not 5432) to that server. You can give a single `POSTURE_POSTGRES_DSN` instead of the separate settings. To load a different source, change the source and table names in `load.py` and add `--env-file .env` to pass its credentials.
 
-## What the image does not include
+## What the image includes
 
-The image carries posture's core dependencies only. Sources that need an optional extra do not run in it: Tenable (`tenableio`, `tenablesc`), Salesforce, Google Workspace and GCP Security Command Center. The cloud storage backends (S3, GCS, BigQuery, Snowflake) are left out for the same reason. To add one, build your own image from this one: switch to `USER root`, run `pip install` for the packages listed under that extra in `pyproject.toml`, then switch back to `USER posture`.
+The image carries every optional extra, so all sources and storage backends run in it: Tenable (`tenableio`, `tenablesc`), Salesforce, Google Workspace, GCP Security Command Center, and the S3, GCS, BigQuery and Snowflake storage backends. Postgres and DuckDB are core dependencies. The Python packages are pinned by hash in `requirements-docker.txt`.
 
 ## Build the image yourself
 
