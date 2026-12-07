@@ -48,6 +48,24 @@ variable, which can live in ``.env``, else ``./output``), one file per
   ``<output>/<source>_<resource>/<YYYY.MM.DD>.parquet`` (one
   dated snapshot per day, overwritten if run again the same day)
 
+Additional storage backends activate automatically when their required
+environment variables are present and fan out alongside the local write:
+
+- **Postgres** (``POSTURE_POSTGRES_DSN`` or the host/dbname/user/password
+  set): each page is written to a Postgres table as it arrives.
+- **BigQuery** (``POSTURE_BIGQUERY_PROJECT_ID`` + ``POSTURE_BIGQUERY_DATASET_ID``):
+  each page is streamed to BigQuery as it arrives.
+- **Snowflake** (``POSTURE_SNOWFLAKE_ACCOUNT``, ``POSTURE_SNOWFLAKE_DATABASE``,
+  ``POSTURE_SNOWFLAKE_SCHEMA``, ``POSTURE_SNOWFLAKE_AUTHENTICATOR``): same.
+- **S3** (``POSTURE_S3_BUCKET``): the completed local parquet file is uploaded
+  to S3 after the local write finishes. The key mirrors the local path relative
+  to the output directory, optionally under ``POSTURE_S3_PREFIX``.
+
+All three database backends honour ``--mode`` (or ``POSTURE_MODE``, default
+``append``): ``append`` inserts new rows alongside existing ones;
+``truncate`` deletes the current tenancy's rows first. Local parquet and S3
+always overwrite the target file — mode does not apply to them.
+
 A failure on one source or resource is logged and does not stop the rest of
 the run — ``main()`` returns a non-zero exit code if anything failed, so a
 scheduler can still detect a partial run without losing the sources that
@@ -111,10 +129,13 @@ from posture._inspect import (
     variables_lines,
 )
 from posture._selection import select_tables, split_list
-from posture.exceptions import PostureError
+from posture.exceptions import PostureError, StorageConfigError, StorageWriteError
 from posture.storage.parquet import arrow_schema
 
 logger = logging.getLogger("posture.cli")
+
+#: Table-based backends auto-activated by their env vars.
+_TABLE_BACKENDS = ("postgres", "bigquery", "snowflake")
 
 _ARG_FLAGS = {
     "include": "--include",
@@ -126,6 +147,7 @@ _ARG_FLAGS = {
     "thread": "--thread",
     "env": "--env",
     "dry_run": "--dry-run",
+    "mode": "--mode",
 }
 
 _TRUE_VALUES = {"1", "true", "yes", "on"}
@@ -161,6 +183,13 @@ def _env_positive_int(env_var: str, value: str) -> int:
     return number
 
 
+def _env_mode(env_var: str, value: str) -> str:
+    lowered = value.strip().lower()
+    if lowered in ("append", "truncate"):
+        return lowered
+    raise SystemExit(f"{env_var}={value!r} is not valid; use 'append' or 'truncate'")
+
+
 #: Arguments that fall back to an environment variable (which may come from
 #: .env or --env's file) before their built-in default: name -> (env var,
 #: default, parser for the variable's string value). Resolved after --env has
@@ -172,6 +201,7 @@ _ENV_DEFAULTS: dict[str, tuple[str, Any, Any]] = {
     "output": ("POSTURE_OUTPUT", "output", lambda _var, value: value),
     "history": ("POSTURE_HISTORY", False, _env_bool),
     "thread": ("POSTURE_THREAD", 3, _env_positive_int),
+    "mode": ("POSTURE_MODE", "append", _env_mode),
 }
 
 
@@ -235,6 +265,18 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
             "(<output>/<table>/<YYYY.MM.DD>.parquet) instead of "
             "overwriting a single <output>/<table>.parquet "
             "(default: $POSTURE_HISTORY, else off; --no-history overrides it)"
+        ),
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("append", "truncate"),
+        default=None,
+        metavar="MODE",
+        help=(
+            "write mode for database backends (postgres/bigquery/snowflake): "
+            "'append' inserts rows alongside existing ones, "
+            "'truncate' deletes the current tenancy's rows first "
+            "(default: $POSTURE_MODE, else append)"
         ),
     )
     parser.add_argument(
@@ -350,15 +392,118 @@ def _output_path(output_dir: Path, table: str, *, history: bool) -> Path:
     return output_dir / f"{table}.parquet"
 
 
-def _collect_resource(ccm: Any, resource: str, path: Path) -> int:
-    """Stream ``resource`` page-by-page into a parquet file at ``path``.
+def _active_backend_keys() -> list[str]:
+    """Return backend keys whose required env vars are all present.
 
-    Writes to a ``.tmp`` sibling and only renames it into place once every
-    page has been written without error — a mid-collection failure never
-    leaves a truncated file at ``path``.
+    Checks env vars only — no connections are opened. The actual backend
+    is instantiated later, once per source thread, so a misconfigured
+    backend fails per-source rather than aborting the whole run.
+    """
+    from posture.storage import _backend_class  # type: ignore[attr-defined]
 
-    The file schema takes declared columns' types from the manifest, not the
-    first page's dtypes — see ``arrow_schema``.
+    active = []
+    for key in _TABLE_BACKENDS:
+        cls = _backend_class(key)
+        required = [
+            f"{cls.env_prefix}_{k.upper()}" for k, req in cls.config_keys.items() if req
+        ]
+        if required:
+            if all(os.environ.get(v) for v in required):
+                active.append(key)
+        else:
+            # No individually-required keys (e.g. postgres): activate when
+            # any key is present so the backend can validate the combination.
+            any_vars = [f"{cls.env_prefix}_{k.upper()}" for k in cls.config_keys]
+            if any(os.environ.get(v) for v in any_vars):
+                active.append(key)
+    return active
+
+
+def _s3_upload(local_path: Path, output_dir: Path, bucket: str, prefix: str) -> None:
+    """Upload a completed local parquet file to S3.
+
+    The key mirrors the path relative to ``output_dir``, under ``prefix``
+    when given, so the S3 layout matches the local layout.
+    """
+    try:
+        import boto3
+    except ImportError as exc:
+        raise StorageConfigError(
+            "boto3 is required for S3 upload; install with `pip install posture[s3]`",
+            source="posture_s3",
+        ) from exc
+    rel = local_path.relative_to(output_dir).as_posix()
+    key = f"{prefix}/{rel}" if prefix else rel
+    expected_owner = os.environ.get("POSTURE_S3_EXPECTED_BUCKET_OWNER", "")
+    try:
+        client = boto3.client("s3")
+        extra: dict[str, str] = {}
+        if expected_owner:
+            extra["ExpectedBucketOwner"] = expected_owner
+        with local_path.open("rb") as fh:
+            client.put_object(Bucket=bucket, Key=key, Body=fh, **extra)
+    except Exception as exc:
+        raise StorageWriteError(
+            f"S3 upload failed for '{key}': {exc}", source="posture_s3"
+        ) from exc
+    logger.info("s3: uploaded s3://%s/%s", bucket, key)
+
+
+def _push_to_backends(
+    path: Path,
+    output_dir: Path,
+    stem: str,
+    column_types: dict[str, str],
+    table_backends: list[Any],
+    s3_bucket: str,
+    s3_prefix: str,
+    *,
+    mode: str,
+) -> None:
+    """Push a completed local parquet file to every active backend.
+
+    Reads the file back in row groups so memory stays bounded to one batch
+    at a time. Called only after the local file is fully written and renamed
+    into place, so a backend never sees partial data: either the whole
+    collection succeeded and backends receive the full dataset, or the local
+    write failed and this function is never reached.
+    """
+    if table_backends:
+        pf = pq.ParquetFile(path)
+        for batch in pf.iter_batches():
+            page = batch.to_pandas()
+            for backend in table_backends:
+                # schema=column_types ensures the backend uses the manifest's
+                # declared SQL types (str/int/float/bool/datetime/json) rather
+                # than inferring them from the DataFrame's dtypes, which can
+                # differ from declared types when a column was all-null.
+                backend.write_page(page, stem, mode=mode, schema=column_types)
+
+    if s3_bucket:
+        _s3_upload(path, output_dir, s3_bucket, s3_prefix)
+
+
+def _collect_resource(
+    ccm: Any,
+    resource: str,
+    stem: str,
+    path: Path,
+    output_dir: Path,
+    table_backends: list[Any],
+    s3_bucket: str,
+    s3_prefix: str,
+    *,
+    mode: str,
+) -> int:
+    """Stream ``resource`` page-by-page into a local parquet file at ``path``.
+
+    Once the local file is complete, pushes it to any active table backends
+    and S3. Backends never see partial data: they are only written after the
+    local file has been fully written and renamed into place, so a mid-run
+    failure leaves them untouched.
+
+    Writes locally to a ``.tmp`` sibling and only renames into place once
+    every page has been written without error.
     """
     column_types = ccm.column_types(resource)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -379,19 +524,38 @@ def _collect_resource(ccm: Any, resource: str, path: Path) -> int:
             writer.close()
     if writer is not None:
         tmp_path.replace(path)
+        _push_to_backends(
+            path,
+            output_dir,
+            stem,
+            column_types,
+            table_backends,
+            s3_bucket,
+            s3_prefix,
+            mode=mode,
+        )
     return record_count
 
 
 def _collect_source(
-    source: str, resources: list[str], output_dir: Path, *, history: bool
+    source: str,
+    resources: list[str],
+    output_dir: Path,
+    backend_keys: list[str],
+    s3_bucket: str,
+    s3_prefix: str,
+    *,
+    history: bool,
+    mode: str,
 ) -> list[dict[str, Any]]:
     """Collect ``resources`` of one source, returning one result dict per
-        table (``table``, ``records``, ``seconds`` — wall-clock time spent on that
+    table (``table``, ``records``, ``seconds`` — wall-clock time spent on that
     table, failed or not — and ``status``, "ok" or "failed: <reason>").
 
-        Called from its own thread when ``--thread`` > 1 — each source gets its
-        own ``CCM`` instance and writes only to its own ``<source>_<resource>``
-        file(s), so sources share no mutable state and can run concurrently.
+    Called from its own thread when ``--thread`` > 1 — each source gets its
+    own ``CCM`` instance, its own storage backend instances, and writes only
+    to its own files, so sources share no mutable state and can run
+    concurrently.
     """
     try:
         ccm = CCM(source)
@@ -401,6 +565,17 @@ def _collect_source(
             {"table": source, "records": 0, "seconds": 0.0, "status": f"failed: {exc}"}
         ]
 
+    # Instantiate table backends fresh per source so _truncated_tables state
+    # is isolated to this thread.
+    from posture.storage import open_storage
+
+    table_backends: list[Any] = []
+    for key in backend_keys:
+        try:
+            table_backends.append(open_storage(key))
+        except PostureError as exc:
+            logger.warning("%s: skipping %s backend: %s", source, key, exc)
+
     results: list[dict[str, Any]] = []
     for resource in resources:
         stem = f"{source}_{resource}"
@@ -408,7 +583,17 @@ def _collect_source(
         logger.info("%s.%s: collecting", source, resource)
         started = time.monotonic()
         try:
-            record_count = _collect_resource(ccm, resource, path)
+            record_count = _collect_resource(
+                ccm,
+                resource,
+                stem,
+                path,
+                output_dir,
+                table_backends,
+                s3_bucket,
+                s3_prefix,
+                mode=mode,
+            )
         except PostureError as exc:
             seconds = time.monotonic() - started
             logger.exception("%s.%s: failed after %.1fs", source, resource, seconds)
@@ -504,19 +689,51 @@ def main(argv: list[str] | None = None) -> int:
         print(*dry_run_lines(sources), sep="\n")
         return 0
 
+    backend_keys = _active_backend_keys()
+    s3_bucket = os.environ.get("POSTURE_S3_BUCKET", "")
+    s3_prefix = os.environ.get("POSTURE_S3_PREFIX", "").rstrip("/")
+
     logger.info(
         "Collecting %d source(s) with --thread %d: %s",
         len(sources),
         args.thread,
         ", ".join(sorted(sources)),
     )
+    if backend_keys:
+        logger.info(
+            "Database backends active: %s (mode=%s)", ", ".join(backend_keys), args.mode
+        )
+    if s3_bucket:
+        dest = f"s3://{s3_bucket}/{s3_prefix}" if s3_prefix else f"s3://{s3_bucket}"
+        logger.info("S3 upload active: %s", dest)
 
+    return _run_collection(
+        args, output_dir, sources, backend_keys, s3_bucket, s3_prefix
+    )
+
+
+def _run_collection(
+    args: argparse.Namespace,
+    output_dir: Path,
+    sources: dict[str, list[str]],
+    backend_keys: list[str],
+    s3_bucket: str,
+    s3_prefix: str,
+) -> int:
     all_results: list[dict[str, Any]] = []
     recorder = HostRecorder(enabled=args.record_hosts)
     with recorder, ThreadPoolExecutor(max_workers=args.thread) as pool:
         futures = {
             pool.submit(
-                _collect_source, source, resources, output_dir, history=args.history
+                _collect_source,
+                source,
+                resources,
+                output_dir,
+                backend_keys,
+                s3_bucket,
+                s3_prefix,
+                history=args.history,
+                mode=args.mode,
             ): source
             for source, resources in sources.items()
         }

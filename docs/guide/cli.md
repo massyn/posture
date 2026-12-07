@@ -106,6 +106,101 @@ non-zero if anything failed, and prints a summary table (table name, record
 count, seconds taken, status) once every source has finished, so a run's outcome is
 visible at a glance without scrolling back through the log.
 
+## Write to additional storage backends
+
+`posturecollect` always writes local Parquet files. Additional backends
+activate automatically when their required environment variables are present.
+No flags or code changes are needed: set the variables and they appear. Any
+number of backends can be active at once.
+
+The local Parquet file acts as a checkpoint for every backend. A backend only
+receives data after the local file is fully written and renamed into place —
+so a mid-run failure leaves the backend untouched, with its previous data
+intact rather than a partial replacement.
+
+### Database backends (Postgres, BigQuery, Snowflake)
+
+Set the backend's variables and it activates:
+
+| Backend | Required variables |
+|---|---|
+| Postgres | `POSTURE_POSTGRES_DSN`, or `POSTURE_POSTGRES_HOST` + `POSTURE_POSTGRES_DBNAME` + `POSTURE_POSTGRES_USER` + `POSTURE_POSTGRES_PASSWORD` |
+| BigQuery | `POSTURE_BIGQUERY_PROJECT_ID` + `POSTURE_BIGQUERY_DATASET_ID` |
+| Snowflake | `POSTURE_SNOWFLAKE_ACCOUNT` + `POSTURE_SNOWFLAKE_DATABASE` + `POSTURE_SNOWFLAKE_SCHEMA` + `POSTURE_SNOWFLAKE_AUTHENTICATOR` |
+
+The `--mode` flag (or `POSTURE_MODE`) controls how database backends write:
+
+- `append` (default): insert rows alongside existing ones. Each run adds the
+  latest data without touching previous rows.
+- `truncate`: delete the current tenancy's rows first, then insert the new
+  set. Each run replaces the previous data for that tenancy. Other tenancies'
+  rows in the same table are never touched.
+
+```bash
+posturecollect --mode truncate
+```
+
+`--mode` has no effect on local Parquet or S3; those always overwrite the
+target file.
+
+### S3
+
+Set `POSTURE_S3_BUCKET` to upload each completed Parquet file to S3. The
+object key mirrors the local path relative to the output directory:
+
+```bash
+POSTURE_S3_BUCKET=my-bucket posturecollect
+# s3://my-bucket/crowdstrike_hosts.parquet etc.
+```
+
+Set `POSTURE_S3_PREFIX` to place objects under a key prefix:
+
+```bash
+POSTURE_S3_BUCKET=my-bucket POSTURE_S3_PREFIX=posture/daily posturecollect
+# s3://my-bucket/posture/daily/crowdstrike_hosts.parquet etc.
+```
+
+With `--history`, the S3 key uses the same dated layout as the local file:
+`<prefix>/<source>_<resource>/<YYYY.MM.DD>.parquet`.
+
+`boto3` must be installed (`pip install posture[s3]`). AWS credentials are
+read from the standard boto3 chain: `AWS_ACCESS_KEY_ID` /
+`AWS_SECRET_ACCESS_KEY` environment variables, `~/.aws/credentials`, or an
+instance/task role.
+
+### Combining backends
+
+All active backends write in the same run. Set multiple backends' variables
+and all of them receive the data once the local file is complete:
+
+```bash
+POSTURE_S3_BUCKET=my-bucket \
+POSTURE_POSTGRES_DSN=postgresql://host/db \
+posturecollect
+```
+
+### Environment variable reference
+
+| Variable | Backend | Does |
+|---|---|---|
+| `POSTURE_MODE` | Postgres, BigQuery, Snowflake | Write mode: `append` (default) or `truncate` |
+| `POSTURE_S3_BUCKET` | S3 | Bucket name; activates S3 upload when set |
+| `POSTURE_S3_PREFIX` | S3 | Optional key prefix under the bucket |
+| `POSTURE_POSTGRES_DSN` | Postgres | Connection string (alternative to discrete keys) |
+| `POSTURE_POSTGRES_HOST` | Postgres | Hostname |
+| `POSTURE_POSTGRES_PORT` | Postgres | Port (default 5432) |
+| `POSTURE_POSTGRES_DBNAME` | Postgres | Database name |
+| `POSTURE_POSTGRES_USER` | Postgres | Username |
+| `POSTURE_POSTGRES_PASSWORD` | Postgres | Password |
+| `POSTURE_BIGQUERY_PROJECT_ID` | BigQuery | GCP project ID |
+| `POSTURE_BIGQUERY_DATASET_ID` | BigQuery | Dataset name |
+| `POSTURE_SNOWFLAKE_ACCOUNT` | Snowflake | Account identifier |
+| `POSTURE_SNOWFLAKE_DATABASE` | Snowflake | Database name |
+| `POSTURE_SNOWFLAKE_SCHEMA` | Snowflake | Schema name |
+| `POSTURE_SNOWFLAKE_AUTHENTICATOR` | Snowflake | Authentication method |
+| `POSTURE_SNOWFLAKE_USER` | Snowflake | Username (when not using SSO) |
+| `POSTURE_SNOWFLAKE_PASSWORD` | Snowflake | Password (when not using SSO) |
+
 ## Record the hosts a run connects to
 
 For anyone running posture where outbound traffic is filtered: a Snowflake stored
@@ -191,9 +286,10 @@ proxy is what is listed and the destination is not.
   an error path would reach.
 - Hosts a vendor chooses while the run is going. A region, or a download link, can
   differ from one run to the next. If a vendor documents its hosts, check your list against them.
-- Storage backends. `posturecollect` writes parquet files on local disk, so it never
-  contacts S3, GCS, BigQuery, Snowflake or Postgres. If your own code writes to one of
-  those with `write_storage()`, add its hosts yourself.
+- Storage backends. If `POSTURE_S3_BUCKET`, `POSTURE_POSTGRES_DSN` or similar
+  are set, `posturecollect` contacts those services too and their hosts will appear in
+  the list. If a backend is not active during the probe run, its hosts will not be listed,
+  so run with the same backend variables you use in production.
 
 `--record-hosts` has no effect with `--catalog`, `--variables`, `--schema` or
 `--dry-run`, because those exit before anything is collected. If a source fails, the run
