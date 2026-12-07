@@ -91,6 +91,9 @@ class PostgresStorage(TableStorage):
 
     @staticmethod
     def _build_dsn(resolved: dict[str, Any]) -> str:
+        # A variable set to nothing (a blank line in an env file) is unset:
+        # a blank DSN must not override the discrete keys.
+        resolved = {key: value for key, value in resolved.items() if value != ""}
         if "dsn" in resolved:
             return resolved["dsn"]
         missing = [key for key in _REQUIRED_DISCRETE_KEYS if key not in resolved]

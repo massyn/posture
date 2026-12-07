@@ -66,6 +66,10 @@ All three database backends honour ``--mode`` (or ``POSTURE_MODE``, default
 ``truncate`` deletes the current tenancy's rows first. Local parquet and S3
 always overwrite the target file — mode does not apply to them.
 
+Every upload to a backend is logged, whether it succeeds or fails. A failed
+or misconfigured backend marks the table as failed, without stopping the
+other backends.
+
 A failure on one source or resource is logged and does not stop the rest of
 the run — ``main()`` returns a non-zero exit code if anything failed, so a
 scheduler can still detect a partial run without losing the sources that
@@ -544,6 +548,47 @@ def _gcs_upload(
     logger.info("gcs: uploaded gs://%s/%s", bucket, blob_name)
 
 
+class _UnavailableBackend:
+    """Stands in for a table backend that could not be opened, so every table
+    it should have received is reported as failed instead of "ok"."""
+
+    def __init__(self, error: PostureError) -> None:
+        self._error = error
+
+    def write_page(self, *_args: Any, **_kwargs: Any) -> None:
+        raise StorageConfigError(str(self._error)) from self._error
+
+
+def _upload_to_table(
+    path: Path,
+    stem: str,
+    column_types: dict[str, str],
+    backend_key: str,
+    backend: Any,
+    *,
+    mode: str,
+) -> None:
+    """Write one completed parquet file to one table backend, logging the
+    outcome of a successful upload."""
+    records = 0
+    # Row groups keep memory bounded to one batch at a time.
+    for batch in pq.ParquetFile(path).iter_batches():
+        page = batch.to_pandas()
+        # schema=column_types ensures the backend uses the manifest's declared
+        # SQL types (str/int/float/bool/datetime/json) rather than inferring
+        # them from the DataFrame's dtypes, which can differ from declared
+        # types when a column was all-null.
+        backend.write_page(page, stem, mode=mode, schema=column_types)
+        records += len(page)
+    logger.info(
+        "%s: uploaded %d record(s) to table %s (mode=%s)",
+        backend_key,
+        records,
+        stem,
+        mode,
+    )
+
+
 def _push_to_backends(
     path: Path,
     output_dir: Path,
@@ -556,36 +601,50 @@ def _push_to_backends(
 ) -> None:
     """Push a completed local parquet file to every active backend.
 
-    Reads the file back in row groups so memory stays bounded to one batch
-    at a time. Called only after the local file is fully written and renamed
-    into place, so a backend never sees partial data: either the whole
-    collection succeeded and backends receive the full dataset, or the local
-    write failed and this function is never reached.
+    Called only after the local file is fully written and renamed into place,
+    so a backend never sees partial data: either the whole collection succeeded
+    and backends receive the full dataset, or the local write failed and this
+    function is never reached.
+
+    A backend that fails does not stop the others. Every failure is logged,
+    and one ``StorageWriteError`` naming them all is raised at the end.
     """
-    if table_backends:
-        pf = pq.ParquetFile(path)
-        for batch in pf.iter_batches():
-            page = batch.to_pandas()
-            for backend_key, backend in table_backends:
-                effective_mode = _backend_mode(backend_key, mode)
-                # schema=column_types ensures the backend uses the manifest's
-                # declared SQL types (str/int/float/bool/datetime/json) rather
-                # than inferring them from the DataFrame's dtypes, which can
-                # differ from declared types when a column was all-null.
-                backend.write_page(page, stem, mode=effective_mode, schema=column_types)
+    failures: list[tuple[str, PostureError]] = []
+    for backend_key, backend in table_backends:
+        try:
+            _upload_to_table(
+                path,
+                stem,
+                column_types,
+                backend_key,
+                backend,
+                mode=_backend_mode(backend_key, mode),
+            )
+        except PostureError as exc:
+            logger.error("%s: upload to table %s failed: %s", backend_key, stem, exc)
+            failures.append((backend_key, exc))
 
     for backend_key, (bucket, prefix) in object_backends.items():
         effective_mode = _backend_mode(backend_key, mode)
-        if backend_key == "s3":
-            _s3_upload(path, output_dir, bucket, prefix, stem, mode=effective_mode)
-        elif backend_key == "gcs":
-            _gcs_upload(
-                local_path=path,
-                bucket=bucket,
-                prefix=prefix,
-                stem=stem,
-                mode=effective_mode,
-            )
+        try:
+            if backend_key == "s3":
+                _s3_upload(path, output_dir, bucket, prefix, stem, mode=effective_mode)
+            elif backend_key == "gcs":
+                _gcs_upload(
+                    local_path=path,
+                    bucket=bucket,
+                    prefix=prefix,
+                    stem=stem,
+                    mode=effective_mode,
+                )
+        except PostureError as exc:
+            logger.error("%s: upload of %s failed: %s", backend_key, stem, exc)
+            failures.append((backend_key, exc))
+
+    if failures:
+        raise StorageWriteError(
+            "; ".join(f"{key}: {exc}" for key, exc in failures)
+        ) from failures[0][1]
 
 
 def _collect_resource(
@@ -637,6 +696,8 @@ def _collect_resource(
             object_backends,
             mode=mode,
         )
+    elif table_backends or object_backends:
+        logger.info("%s: no records collected, nothing sent to backends", stem)
     return record_count
 
 
@@ -677,7 +738,8 @@ def _collect_source(
         try:
             table_backends.append((key, open_storage(key)))
         except PostureError as exc:
-            logger.warning("%s: skipping %s backend: %s", source, key, exc)
+            logger.error("%s: cannot use %s backend: %s", source, key, exc)
+            table_backends.append((key, _UnavailableBackend(exc)))
 
     results: list[dict[str, Any]] = []
     for resource in resources:
@@ -779,7 +841,15 @@ def _log_active_backends(
 ) -> None:
     if backend_keys:
         logger.info(
-            "Database backends active: %s (mode=%s)", ", ".join(backend_keys), mode
+            "Database backends active: %s",
+            ", ".join(
+                f"{key} (mode={_backend_mode(key, mode)})" for key in backend_keys
+            ),
+        )
+    else:
+        logger.info(
+            "Database backends active: none (no POSTURE_POSTGRES_*, "
+            "POSTURE_BIGQUERY_* or POSTURE_SNOWFLAKE_* connection variables set)"
         )
     for key, (bucket, prefix) in object_backends.items():
         effective = _backend_mode(key, mode)

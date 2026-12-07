@@ -9,7 +9,7 @@ import responses
 
 import posture
 from posture import cli
-from posture.exceptions import PostureError
+from posture.exceptions import PostureError, StorageWriteError
 from posture.parse import parse
 
 _FEED_URL = "https://sofafeed.macadmins.io/v1/macos_data_feed.json"
@@ -568,3 +568,78 @@ def test_also_flag_beats_posture_also(monkeypatch) -> None:
     args = cli._parse_args(["--also", "macadmins"])
     cli._apply_env_defaults(args)
     assert args.also == ["macadmins"]
+
+
+class _FakeBackend:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.rows = 0
+
+    def write_page(self, page, name, *, mode, schema) -> None:
+        if self.error:
+            raise self.error
+        self.rows += len(page)
+
+
+def _parquet_file(tmp_path: Path) -> Path:
+    path = tmp_path / "t.parquet"
+    pd.DataFrame({"id": [1, 2]}).to_parquet(path)
+    return path
+
+
+def test_push_to_backends_logs_each_table_upload(tmp_path: Path, caplog) -> None:
+    with caplog.at_level("INFO", logger="posture.cli"):
+        cli._push_to_backends(
+            _parquet_file(tmp_path),
+            tmp_path,
+            "t",
+            {"id": "int"},
+            [("postgres", _FakeBackend())],
+            {},
+            mode="append",
+        )
+
+    assert "postgres: uploaded 2 record(s) to table t (mode=append)" in caplog.messages
+
+
+def test_push_to_backends_failure_does_not_stop_other_backends(
+    tmp_path: Path, caplog
+) -> None:
+    healthy = _FakeBackend()
+    backends = [
+        ("postgres", _FakeBackend(StorageWriteError("connection refused"))),
+        ("bigquery", healthy),
+    ]
+
+    with pytest.raises(StorageWriteError, match="postgres: connection refused"):
+        cli._push_to_backends(
+            _parquet_file(tmp_path),
+            tmp_path,
+            "t",
+            {"id": "int"},
+            backends,
+            {},
+            mode="append",
+        )
+
+    assert healthy.rows == 2
+    assert "postgres: upload to table t failed: connection refused" in caplog.messages
+
+
+@responses.activate
+def test_main_misconfigured_postgres_fails_the_run(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    responses.add(responses.GET, _FEED_URL, json=_FEED, status=200)
+    for key in ("DSN", "DBNAME", "USER", "PASSWORD"):
+        monkeypatch.delenv(f"POSTURE_POSTGRES_{key}", raising=False)
+    monkeypatch.setenv("POSTURE_POSTGRES_HOST", "db.invalid")
+
+    exit_code = cli.main(
+        ["--include", "macadmins.macos_cves", "--output", str(tmp_path)]
+    )
+
+    assert exit_code == 1
+    output = capsys.readouterr().err
+    assert "postgres: upload to table macadmins_macos_cves failed" in output
+    assert "failed: postgres: Missing required config" in output

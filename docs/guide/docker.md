@@ -107,12 +107,32 @@ By default each run appends new rows. Set `POSTURE_MODE=truncate` to replace the
 
 ```bash
 docker run --rm --env-file .env \
-  -e POSTURE_POSTGRES_DSN=postgresql://host/db \
+  -e "POSTURE_POSTGRES_DSN=postgresql://<user>:<password>@<host>:5432/<database>" \
   -e POSTURE_MODE=truncate \
   massyn/posture
 ```
 
 The same pattern works for BigQuery and Snowflake — set their variables and they activate automatically.
+
+### If nothing arrives in Postgres
+
+Read the run's log. posturecollect says which backends are active when it starts, then logs each upload:
+
+```text
+INFO Database backends active: postgres (mode=append)
+INFO postgres: uploaded 490 record(s) to table endoflife_products (mode=append)
+```
+
+A failed upload logs `postgres: upload to table <table> failed:` with the reason, the table shows as failed in the summary, and the run exits with a non-zero code.
+
+| What you see | Cause and fix |
+| --- | --- |
+| `Database backends active: none` | No connection variable reached the container. The names start with `POSTURE_POSTGRES_` (not `POSTGRES_`, which configures the Postgres server image). Pass them with `-e` or `--env-file`. |
+| `Missing required config` | Set `POSTURE_POSTGRES_DSN`, or all of `_HOST`, `_DBNAME` (not `_DATABASE`), `_USER` and `_PASSWORD`. |
+| Connection refused on `localhost` or `127.0.0.1` | Inside a container, `localhost` is the container itself. For a database on the same computer, use `host.docker.internal`; on Linux, also add `--add-host=host.docker.internal:host-gateway`. |
+| Host name or password rejected, but the value looks right | `--env-file` keeps quotes as part of the value. Write `POSTURE_POSTGRES_PASSWORD=secret`, not `="secret"`. |
+| A DSN with `@`, `:`, `/` or `#` in the password fails | Percent-encode those characters in the DSN, or use the separate settings, which need no encoding. |
+| No `uploaded` lines at all, and no `Database backends active` line | The local image is old: `docker run` does not update it. Run `docker pull massyn/posture`. |
 
 ### Per-backend mode overrides
 

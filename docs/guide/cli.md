@@ -118,6 +118,12 @@ receives data after the local file is fully written and renamed into place —
 so a mid-run failure leaves the backend untouched, with its previous data
 intact rather than a partial replacement.
 
+Every upload is logged, for example
+`postgres: uploaded 490 record(s) to table endoflife_products (mode=append)`.
+If a backend fails or is misconfigured, the other backends still receive the
+data, the table shows as failed in the summary, and `posturecollect` exits with
+a non-zero code. A variable set to an empty value counts as not set.
+
 ### Database backends (Postgres, BigQuery, Snowflake)
 
 Set the backend's variables and it activates:
@@ -226,7 +232,7 @@ and all of them receive the data once the local file is complete:
 
 ```bash
 POSTURE_S3_BUCKET=my-bucket \
-POSTURE_POSTGRES_DSN=postgresql://host/db \
+POSTURE_POSTGRES_DSN=postgresql://user:password@host:5432/db \
 posturecollect
 ```
 

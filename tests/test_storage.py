@@ -678,3 +678,16 @@ def test_storage_catalog_never_instantiates_a_backend(
     # raise on __init__. storage_catalog() must never construct one.
     monkeypatch.delenv("POSTURE_POSTGRES_DSN", raising=False)
     storage_catalog()  # must not raise
+
+
+def test_postgres_blank_dsn_does_not_override_discrete_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("POSTURE_POSTGRES_DSN", "")
+    monkeypatch.setenv("POSTURE_POSTGRES_PORT", "")
+
+    store = open_storage(
+        "postgres", {"host": "db", "dbname": "d", "user": "u", "password": "p"}
+    )
+
+    assert store._dsn == "postgresql://u:p@db:5432/d"
