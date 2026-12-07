@@ -757,9 +757,7 @@ _OBJECT_ENV: dict[str, tuple[str, str]] = {
 }
 
 
-def _resolve_backends(
-    mode: str,
-) -> tuple[list[str], dict[str, tuple[str, str]]]:
+def _resolve_backends() -> tuple[list[str], dict[str, tuple[str, str]]]:
     """Return active table backend keys and object backend config."""
     backend_keys = _active_backend_keys()
     object_backends: dict[str, tuple[str, str]] = {}
@@ -826,7 +824,7 @@ def main(argv: list[str] | None = None) -> int:
         print(*dry_run_lines(sources), sep="\n")
         return 0
 
-    backend_keys, object_backends = _resolve_backends(args.mode)
+    backend_keys, object_backends = _resolve_backends()
 
     logger.info(
         "Collecting %d source(s) with --thread %d: %s",
