@@ -55,22 +55,26 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
 The `docker` job in the same workflow builds the container image on every pull request and
-pushes it to Docker Hub as `massyn/posture` when a bumped version lands on `main`. The token in
+pushes it to Docker Hub as `massyn/posture` when a bumped version lands on `main`, or when the
+workflow is run by hand on `main`. The token in
 `DOCKER_TOKEN` must be able to push, so give it **Read & Write** access, not read-only.
+
+The Docker image installs from `requirements-docker.txt`, which is the same lock with every optional extra added. Compile it on Linux (for example inside `python:3.13-slim`) so platform-specific packages resolve for the image:
+
+```bash
+pip-compile --allow-unsafe --generate-hashes --strip-extras --output-file=requirements-docker.txt \
+  --extra tenableio --extra tenablesc --extra salesforce --extra google_workspace \
+  --extra gcp_security_command_center --extra gcs --extra s3 --extra bigquery --extra snowflake \
+  pyproject.toml
+```
+
+To update the image without a PyPI release (a Dockerfile or lock change that does not bump the version), merge to main, then run the **Publish to PyPI** workflow by hand from the Actions tab on `main`. Only the Docker job pushes; the publish job needs a push with a bumped version.
 
 The smoke test installs from `requirements-smoke.txt`, which is hash-locked so a new release cannot change what runs with the secrets. Regenerate it when a dependency in `pyproject.toml` changes:
 
 ```powershell
 pip-compile --generate-hashes --output-file=requirements-smoke.txt --strip-extras pyproject.toml
 ```
-
-The Docker image installs from `requirements-docker.txt`, which is the same lock with every optional extra added. Compile it on Linux (for example inside `python:3.13-slim`) so platform-specific packages resolve for the image:
-
-```bash
-pip-compile --allow-unsafe --generate-hashes --strip-extras --output-file=requirements-docker.txt   --extra tenableio --extra tenablesc --extra salesforce --extra google_workspace   --extra gcp_security_command_center --extra gcs --extra s3 --extra bigquery --extra snowflake   pyproject.toml
-```
-
-To update the image without a PyPI release (a Dockerfile or lock change that does not bump the version), merge to main, then run the **Publish to PyPI** workflow by hand from the Actions tab on `main`. Only the Docker job pushes; the publish job needs a push with a bumped version.
 
 The sources are `macadmins` and `endoflife` (no credentials) plus `cloudflare`, `github`,
 `uptimerobot`, `sonarcloud`, `healthchecks`, `docker` and `mailgun`. The job runs on pull
