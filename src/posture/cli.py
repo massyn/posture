@@ -419,11 +419,22 @@ def _active_backend_keys() -> list[str]:
     return active
 
 
-def _s3_upload(local_path: Path, output_dir: Path, bucket: str, prefix: str) -> None:
+def _s3_upload(
+    local_path: Path,
+    output_dir: Path,
+    bucket: str,
+    prefix: str,
+    *,
+    history: bool,
+) -> None:
     """Upload a completed local parquet file to S3.
 
-    The key mirrors the path relative to ``output_dir``, under ``prefix``
-    when given, so the S3 layout matches the local layout.
+    Without ``--history``, the key mirrors the local filename:
+    ``[prefix/]source_resource.parquet``.
+
+    With ``--history`` the local path is ``source_resource/YYYY.MM.DD.parquet``;
+    the S3 key is reorganised into ``[prefix/]YYYY/MM/DD/source_resource.parquet``
+    so objects partition naturally by date.
     """
     try:
         import boto3
@@ -432,7 +443,16 @@ def _s3_upload(local_path: Path, output_dir: Path, bucket: str, prefix: str) -> 
             "boto3 is required for S3 upload; install with `pip install posture[s3]`",
             source="posture_s3",
         ) from exc
-    rel = local_path.relative_to(output_dir).as_posix()
+    if history:
+        # local: <stem>/<YYYY.MM.DD>.parquet  →  S3: YYYY/MM/DD/<stem>.parquet
+        parts = local_path.relative_to(output_dir).parts
+        stem = parts[0]
+        # filename is YYYY.MM.DD.parquet; strip suffix then split on "."
+        date_parts = Path(parts[1]).stem.split(".")  # ["YYYY", "MM", "DD"]
+        date_key = "/".join(date_parts)
+        rel = f"{date_key}/{stem}.parquet"
+    else:
+        rel = local_path.relative_to(output_dir).as_posix()
     key = f"{prefix}/{rel}" if prefix else rel
     expected_owner = os.environ.get("POSTURE_S3_EXPECTED_BUCKET_OWNER", "")
     try:
@@ -459,6 +479,7 @@ def _push_to_backends(
     s3_prefix: str,
     *,
     mode: str,
+    history: bool,
 ) -> None:
     """Push a completed local parquet file to every active backend.
 
@@ -480,7 +501,7 @@ def _push_to_backends(
                 backend.write_page(page, stem, mode=mode, schema=column_types)
 
     if s3_bucket:
-        _s3_upload(path, output_dir, s3_bucket, s3_prefix)
+        _s3_upload(path, output_dir, s3_bucket, s3_prefix, history=history)
 
 
 def _collect_resource(
@@ -494,6 +515,7 @@ def _collect_resource(
     s3_prefix: str,
     *,
     mode: str,
+    history: bool,
 ) -> int:
     """Stream ``resource`` page-by-page into a local parquet file at ``path``.
 
@@ -533,6 +555,7 @@ def _collect_resource(
             s3_bucket,
             s3_prefix,
             mode=mode,
+            history=history,
         )
     return record_count
 
@@ -593,6 +616,7 @@ def _collect_source(
                 s3_bucket,
                 s3_prefix,
                 mode=mode,
+                history=history,
             )
         except PostureError as exc:
             seconds = time.monotonic() - started

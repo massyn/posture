@@ -160,8 +160,10 @@ POSTURE_S3_BUCKET=my-bucket POSTURE_S3_PREFIX=posture/daily posturecollect
 # s3://my-bucket/posture/daily/crowdstrike_hosts.parquet etc.
 ```
 
-With `--history`, the S3 key uses the same dated layout as the local file:
-`<prefix>/<source>_<resource>/<YYYY.MM.DD>.parquet`.
+With `--history`, the S3 key is reorganised into a date-partitioned layout:
+`[prefix/]YYYY/MM/DD/<source>_<resource>.parquet`. Each day's files land in
+their own date folder, so the bucket partitions naturally for tools like Athena
+or S3 Select that benefit from date-prefix filtering.
 
 `boto3` must be installed (`pip install posture[s3]`). AWS credentials are
 read from the standard boto3 chain: `AWS_ACCESS_KEY_ID` /

@@ -218,6 +218,7 @@ def test_collect_resource_types_columns_from_manifest_not_first_page(
             "",
             "",
             mode="append",
+            history=False,
         )
         == 2
     )
