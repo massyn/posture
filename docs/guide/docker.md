@@ -120,7 +120,7 @@ The same pattern works for BigQuery and Snowflake — set their variables and th
 
 ```bash
 # .env
-POSTURE_MODE=append                  # GCS and S3 build up YYYY/MM/DD/ history
+POSTURE_MODE=append                  # GCS and S3 build up Hive-partitioned history
 POSTURE_BIGQUERY_MODE=truncate       # BigQuery always holds just the latest data
 POSTURE_GCS_BUCKET=my-archive-bucket
 POSTURE_BIGQUERY_PROJECT_ID=my-project

@@ -177,17 +177,19 @@ Set `POSTURE_GCS_PREFIX` to place objects under a key prefix.
 
 `--mode` (or `POSTURE_MODE`) applies to object storage as well as databases:
 
-- `append` (default): object key is `[prefix/]YYYY/MM/DD/<source>_<resource>.parquet`
-  using today's date. Each run adds a new object so the bucket retains the full
-  history, and the date prefix makes it queryable by tools like Athena, S3 Select
-  or BigQuery external tables.
-- `truncate`: object key is `[prefix/]<source>_<resource>.parquet`. Each run
-  overwrites the same object.
+- `append` (default): Hive-partitioned layout, one object per run:
+  `[prefix/]<stem>/year=YYYY/month=MM/day=DD/<stem>.parquet`.
+  Athena, Glue crawlers, Spark, BigQuery external tables and dbt all discover
+  `year`/`month`/`day` as partition columns automatically — no manual partition
+  registration needed.
+- `truncate`: flat key `[prefix/]<stem>.parquet`, overwritten each run.
 
 ```bash
 POSTURE_S3_BUCKET=my-bucket posturecollect
-# append (default): s3://my-bucket/2026/01/15/crowdstrike_hosts.parquet
-# truncate:         s3://my-bucket/crowdstrike_hosts.parquet
+# append (default):
+#   s3://my-bucket/crowdstrike_hosts/year=2026/month=01/day=15/crowdstrike_hosts.parquet
+# truncate:
+#   s3://my-bucket/crowdstrike_hosts.parquet
 ```
 
 ### Per-backend mode overrides
@@ -208,8 +210,8 @@ A per-backend variable takes precedence over `POSTURE_MODE` when set; otherwise
 the global value applies.
 
 ```bash
-# Archive full history to GCS, but keep only the latest data in BigQuery
-POSTURE_MODE=append              # GCS gets YYYY/MM/DD/ date-partitioned history
+# Archive full history to GCS (Hive-partitioned), keep only latest in BigQuery
+POSTURE_MODE=append              # GCS gets stem/year=YYYY/month=MM/day=DD/ layout
 POSTURE_BIGQUERY_MODE=truncate   # BigQuery is always replaced with the latest run
 POSTURE_GCS_BUCKET=my-archive-bucket
 POSTURE_BIGQUERY_PROJECT_ID=my-project
