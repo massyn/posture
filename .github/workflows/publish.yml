@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Rebuilds and pushes the Docker image from main without publishing to PyPI: the publish
+  # job only runs on a push with a bumped version.
+  workflow_dispatch:
 
 jobs:
   version-check:
@@ -143,11 +146,12 @@ jobs:
         run: python scripts/smoke_test.py
 
   # Builds the container image on every pull request, so a broken Dockerfile is caught before
-  # merge, and pushes it to Docker Hub when a bumped version lands on main. The token needs
+  # merge, and pushes it to Docker Hub when a bumped version lands on main or when the
+  # workflow is run by hand on main (an image-only update, no PyPI release). The token needs
   # write access to massyn/posture (Docker Hub personal access token: Read & Write).
   docker:
     needs: [version-check, test]
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true')
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && ((github.event_name == 'push' && needs.version-check.outputs.bumped == 'true') || github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -158,7 +162,7 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Log in to Docker Hub
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
@@ -174,7 +178,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             massyn/posture:${{ steps.version.outputs.version }}
             massyn/posture:latest
