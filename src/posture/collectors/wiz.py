@@ -6,7 +6,10 @@ this module only knows Wiz's queries and resource manifests.
 
 Resources: ``cloud_security_issues`` (the ``issues`` query — CSPM/CNAPP
 findings), ``inventory`` (the ``cloudResources`` query — cloud resource
-graph), ``vulnerabilities`` (the ``vulnerabilityFindings`` query).
+graph), ``vulnerabilities`` (the ``vulnerabilityFindings`` query),
+``sbom_artifacts`` (the ``sbomArtifacts`` query — software components across
+cloud workloads, containers, code repositories and developer workstations,
+including Developer Sensor data).
 
 Auth and API endpoints are tenant-specific and not auto-discoverable the way
 Crowdstrike's region is (no equivalent of the ``X-Cs-Region`` header): the
@@ -154,6 +157,81 @@ query VulnerabilityFindings($first: Int, $after: String, $filterBy: Vulnerabilit
 }
 """
 
+_SBOM_ARTIFACTS_QUERY = """
+query SbomArtifacts($first: Int, $after: String, $filterBy: SBOMArtifactFilters) {
+  sbomArtifacts(first: $first, after: $after, filterBy: $filterBy) {
+    nodes {
+      id
+      name
+      version
+      architecture
+      purl
+      openSourceLink
+      isVersionUnpinned
+      firstSeenAt
+      lastSeenAt
+      updatedAt
+      deletedAt
+      type {
+        group
+        codeLibraryLanguage
+        osPackageManager
+        hostedTechnology {
+          id
+          name
+        }
+        plugin
+        custom
+        ciComponent
+        ide
+      }
+      evidence {
+        filePath
+        validatedInRuntime
+      }
+      dependencyTypes
+      validatedInRuntime
+      validatedInRuntimeSource
+      usedInCodeResult
+      licenses {
+        id
+        name
+        categories {
+          id
+          name
+        }
+      }
+      asset {
+        __typename
+        ... on SBOMArtifactAssetBase {
+          id
+          name
+          cloudPlatform
+          nativeType
+          type
+          owningApplicationServices {
+            id
+            displayName
+          }
+        }
+        ... on SBOMArtifactCloudAssetBase {
+          region
+          status
+          tags {
+            key
+            value
+          }
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+"""
+
 MANIFEST: dict[str, dict[str, Any]] = {
     "cloud_security_issues": {
         "query": _ISSUES_QUERY,
@@ -195,6 +273,46 @@ MANIFEST: dict[str, dict[str, Any]] = {
             "graph_entity_name": ("graphEntity.name", "str"),
             "graph_entity_type": ("graphEntity.type", "str"),
             "properties": ("graphEntity.properties", "json"),
+        },
+    },
+    "sbom_artifacts": {
+        "query": _SBOM_ARTIFACTS_QUERY,
+        "field": "sbomArtifacts",
+        "columns": {
+            "id": ("id", "str"),
+            "name": ("name", "str"),
+            "version": ("version", "str"),
+            "architecture": ("architecture", "str"),
+            "purl": ("purl", "str"),
+            "open_source_link": ("openSourceLink", "str"),
+            "is_version_unpinned": ("isVersionUnpinned", "bool"),
+            "first_seen_at": ("firstSeenAt", "datetime"),
+            "last_seen_at": ("lastSeenAt", "datetime"),
+            "updated_at": ("updatedAt", "datetime"),
+            "deleted_at": ("deletedAt", "datetime"),
+            # The whole type object is kept as JSON: its sub-fields differ by
+            # artifact group (library, OS package, IDE extension, CI component).
+            "artifact_type": ("type", "json"),
+            "artifact_type_group": ("type.group", "str"),
+            "dependency_types": ("dependencyTypes", "json"),
+            "validated_in_runtime": ("validatedInRuntime", "bool"),
+            "validated_in_runtime_source": ("validatedInRuntimeSource", "json"),
+            "used_in_code_result": ("usedInCodeResult", "str"),
+            "evidence": ("evidence", "json"),
+            "licenses": ("licenses", "json"),
+            "asset_kind": ("asset.__typename", "str"),
+            "asset_id": ("asset.id", "str"),
+            "asset_name": ("asset.name", "str"),
+            "asset_cloud_platform": ("asset.cloudPlatform", "str"),
+            "asset_native_type": ("asset.nativeType", "str"),
+            "asset_type": ("asset.type", "str"),
+            "asset_region": ("asset.region", "str"),
+            "asset_status": ("asset.status", "str"),
+            "asset_tags": ("asset.tags", "json"),
+            "asset_owning_application_services": (
+                "asset.owningApplicationServices",
+                "json",
+            ),
         },
     },
     "vulnerabilities": {

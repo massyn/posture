@@ -612,6 +612,7 @@ Reference for every supported source: its credentials runbook, and the tables it
 
 - [cloud_security_issues](wiz.md#cloud_security_issues)
 - [inventory](wiz.md#inventory)
+- [sbom_artifacts](wiz.md#sbom_artifacts)
 - [vulnerabilities](wiz.md#vulnerabilities)
 
 ## [Workspace ONE](workspaceone.md)
