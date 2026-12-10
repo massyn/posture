@@ -26,6 +26,7 @@ from posture import CCM
 ccm = CCM("wiz")  # credentials from WIZ_CLIENT_ID, WIZ_CLIENT_SECRET, WIZ_API_ENDPOINT
 df = ccm.collect("cloud_security_issues")
 df = ccm.collect("inventory")
+df = ccm.collect("sbom_artifacts")
 df = ccm.collect("vulnerabilities")
 ```
 
@@ -50,6 +51,7 @@ for table in ccm.tables():
 
 - [cloud_security_issues](#cloud_security_issues)
 - [inventory](#inventory)
+- [sbom_artifacts](#sbom_artifacts)
 - [vulnerabilities](#vulnerabilities)
 
 ### cloud_security_issues
@@ -88,6 +90,40 @@ for table in ccm.tables():
 | `graph_entity_name` | `str` |
 | `graph_entity_type` | `str` |
 | `properties` | `json` |
+
+### sbom_artifacts
+
+| Column | Type |
+| --- | --- |
+| `id` | `str` |
+| `name` | `str` |
+| `version` | `str` |
+| `architecture` | `str` |
+| `purl` | `str` |
+| `open_source_link` | `str` |
+| `is_version_unpinned` | `bool` |
+| `first_seen_at` | `datetime` |
+| `last_seen_at` | `datetime` |
+| `updated_at` | `datetime` |
+| `deleted_at` | `datetime` |
+| `artifact_type` | `json` |
+| `artifact_type_group` | `str` |
+| `dependency_types` | `json` |
+| `validated_in_runtime` | `bool` |
+| `validated_in_runtime_source` | `json` |
+| `used_in_code_result` | `str` |
+| `evidence` | `json` |
+| `licenses` | `json` |
+| `asset_kind` | `str` |
+| `asset_id` | `str` |
+| `asset_name` | `str` |
+| `asset_cloud_platform` | `str` |
+| `asset_native_type` | `str` |
+| `asset_type` | `str` |
+| `asset_region` | `str` |
+| `asset_status` | `str` |
+| `asset_tags` | `json` |
+| `asset_owning_application_services` | `json` |
 
 ### vulnerabilities
 
