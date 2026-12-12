@@ -5,6 +5,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # botocore requires python-dateutil<3.0.0, so a 3.x bump breaks dependency
+    # resolution in the Docker and docs builds. Remove once botocore allows it.
+    ignore:
+      - dependency-name: "python-dateutil"
+        update-types: ["version-update:semver-major"]
     groups:
       python-dependencies:
         patterns:
