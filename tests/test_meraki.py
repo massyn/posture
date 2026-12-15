@@ -122,8 +122,9 @@ def test_bad_request_fails_unlicensed_independent_resources() -> None:
     _add("/organizations/1/networks", _fixture("networks"))
     _add("/networks/N_2/wireless/ssids", {"errors": ["nope"]}, status=400)
 
+    ccm = _ccm()
     with pytest.raises(IncompleteCollection, match="nope"):
-        _ccm().collect("wireless_ssids")
+        ccm.collect("wireless_ssids")
 
 
 @responses.activate
@@ -134,8 +135,9 @@ def test_pagination_link_to_untrusted_host_is_refused() -> None:
         headers={"Link": "<https://evil.example.com/next>; rel=next"},
     )
 
+    ccm = _ccm()
     with pytest.raises(IncompleteCollection, match="untrusted host"):
-        _ccm().collect("organizations")
+        ccm.collect("organizations")
 
 
 @pytest.mark.parametrize(
