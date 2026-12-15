@@ -2,10 +2,15 @@
 
 [Back to the Salesforce collector page](../collectors/salesforce.md)
 
-Auth here is username + password + security token, the credentials a
-Salesforce admin issues directly to a user, not a connected app (no
-consumer key/secret needed). These steps create a dedicated integration
-user on a minimal, read-only profile rather than reusing a personal login.
+Auth is the OAuth2 **client credentials** flow: a connected app's consumer key
+and secret, with no user password or security token. The token acts as the
+app's "Run As" user, so these steps create a dedicated read-only integration
+user for it.
+
+!!! warning "Upgrading from 1.x"
+    2.0.0 removes username, password and security token login
+    (`SALESFORCE_USERNAME`, `SALESFORCE_PASSWORD`, `SALESFORCE_TOKEN`).
+    Salesforce is [retiring SOAP API `login()`](https://help.salesforce.com/s/articleView?id=005132110&type=1).
 
 This org's collector reads five custom objects (see
 `src/posture/collectors/salesforce.json`): `fixed_asset__c`,
@@ -37,14 +42,16 @@ permission set each time a new object is added to that file.
 * Do not grant Create/Edit/Delete on any object. This integration is
   read-only.
 
-## Reset the security token
+## Create the connected app
 
-* Sign in to Salesforce **as the integration user**.
-* Navigate to the user's personal settings and select **Reset My Security
-  Token** (under **My Personal Information**, or search "Reset Security
-  Token" in Setup's Quick Find if using Salesforce's newer Setup UI).
-* Salesforce emails the new token to the user's registered email address.
-  Copy it from there.
+* In **Setup**, create an **External Client App** (or a **Connected App** on
+  orgs that still allow new ones) and enable OAuth.
+* Enter a callback URL. The form requires one, but this flow never uses it.
+* Select the **Manage user data via APIs (api)** OAuth scope.
+* Enable the **Client Credentials Flow**, and under the app's policies set
+  **Run As** to the integration user created above.
+* Copy the **Consumer Key** and **Consumer Secret** from the app's OAuth
+  settings.
 
 ## Record the credentials
 
@@ -53,23 +60,17 @@ required config:
 
 | Value | Config key | Environment variable |
 | --- | --- | --- |
-| Username | `username` | `SALESFORCE_USERNAME` |
-| Password | `password` | `SALESFORCE_PASSWORD` |
-| Security Token | `token` | `SALESFORCE_TOKEN` |
+| Consumer Key | `consumer_key` | `SALESFORCE_CONSUMER_KEY` |
+| Consumer Secret | `consumer_secret` | `SALESFORCE_CONSUMER_SECRET` |
+| My Domain name | `domain` | `SALESFORCE_DOMAIN` |
 
-`domain` (`SALESFORCE_DOMAIN`) is optional. Set it if the org logs in
-through a custom "My Domain" host rather than Salesforce's default login
-host.
-
-**Caveat:** if the integration user's login is IP-restricted (login IP
-ranges on the profile), the **Reset My Security Token** option may not
-appear. Either add the collector's outbound IP to the profile's allowed
-ranges, or remove IP restrictions for this specific integration user, per
-your org's security policy.
+For `https://acme.my.salesforce.com` the domain is `acme`. `acme.my`, the full
+host and the full URL also work. A sandbox is `acme--uat.sandbox`. `login` and
+`test` are not accepted, because this flow needs the org's own host.
 
 ## Check it worked
 
-Set `SALESFORCE_USERNAME`, `SALESFORCE_PASSWORD`, `SALESFORCE_TOKEN` in your environment or `.env`, then pull a few records:
+Set `SALESFORCE_CONSUMER_KEY`, `SALESFORCE_CONSUMER_SECRET`, `SALESFORCE_DOMAIN` in your environment or `.env`, then pull a few records:
 
 ```python
 from posture import CCM

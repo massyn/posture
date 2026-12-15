@@ -42,6 +42,22 @@ Reference for every supported source: its credentials runbook, and the tables it
 - [phones](duo.md#phones)
 - [users](duo.md#users)
 
+## [Cisco Meraki](meraki.md)
+
+[Credentials](../credentials/meraki.md)
+
+- [admins](meraki.md#admins)
+- [appliance_firewall_rules](meraki.md#appliance_firewall_rules)
+- [appliance_intrusion](meraki.md#appliance_intrusion)
+- [appliance_malware](meraki.md#appliance_malware)
+- [device_availabilities](meraki.md#device_availabilities)
+- [devices](meraki.md#devices)
+- [firmware_upgrades](meraki.md#firmware_upgrades)
+- [login_security](meraki.md#login_security)
+- [networks](meraki.md#networks)
+- [organizations](meraki.md#organizations)
+- [wireless_ssids](meraki.md#wireless_ssids)
+
 ## [Cloudflare](cloudflare.md)
 
 [Credentials](../credentials/cloudflare.md)

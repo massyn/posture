@@ -1,14 +1,17 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from posture import CCM
+from posture.exceptions import AuthenticationError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "salesforce"
 
 _CONFIG = {
-    "username": "user@example.com",
-    "password": "pw",
-    "token": "token",
+    "consumer_key": "key",
+    "consumer_secret": "secret",
+    "domain": "acme",
 }
 
 
@@ -25,10 +28,9 @@ def test_domain_query_built_from_manifest_and_run_via_query() -> None:
         df = ccm.collect("domain__c")
 
     fake_ctor.assert_called_once_with(
-        username="user@example.com",
-        password="pw",
-        security_token="token",
-        domain=None,
+        consumer_key="key",
+        consumer_secret="secret",
+        domain="acme.my",
     )
     fake_sf.query.assert_called_once_with("select Id,Name,Active__c from domain__c")
     assert len(df) == 1
@@ -62,8 +64,6 @@ def test_pagination_follows_next_records_url() -> None:
 
 
 def test_authentication_error_on_bad_credentials() -> None:
-    from posture.exceptions import AuthenticationError
-
     with patch("simple_salesforce.Salesforce", side_effect=Exception("INVALID_LOGIN")):
         ccm = CCM("salesforce", _CONFIG)
         try:
@@ -73,21 +73,34 @@ def test_authentication_error_on_bad_credentials() -> None:
             pass
 
 
-def test_domain_config_passed_through_to_sandbox() -> None:
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        ("acme", "acme.my"),
+        ("acme.my", "acme.my"),
+        ("acme.my.salesforce.com", "acme.my"),
+        ("https://Acme.my.salesforce.com/", "acme.my"),
+        ("acme--uat.sandbox", "acme--uat.sandbox.my"),
+    ],
+)
+def test_domain_is_normalised_to_my_domain(configured: str, expected: str) -> None:
     fake_sf = MagicMock()
     fake_sf.query.return_value = {"totalSize": 0, "done": True, "records": []}
 
     with patch("simple_salesforce.Salesforce", return_value=fake_sf) as fake_ctor:
-        ccm = CCM("salesforce", {**_CONFIG, "domain": "test"})
-        df = ccm.collect("domain__c")
+        CCM("salesforce", {**_CONFIG, "domain": configured}).collect("domain__c")
 
-    fake_ctor.assert_called_once_with(
-        username="user@example.com",
-        password="pw",
-        security_token="token",
-        domain="test",
-    )
-    assert len(df) == 0
+    assert fake_ctor.call_args.kwargs["domain"] == expected
+
+
+@pytest.mark.parametrize("domain", ["login", "test", "test.salesforce.com", "a b"])
+def test_shared_or_malformed_domain_is_rejected(domain: str) -> None:
+    with patch("simple_salesforce.Salesforce") as fake_ctor:
+        ccm = CCM("salesforce", {**_CONFIG, "domain": domain})
+        with pytest.raises(AuthenticationError):
+            ccm.collect("domain__c")
+
+    fake_ctor.assert_not_called()
 
 
 def test_tables_lists_manifest_resources() -> None:

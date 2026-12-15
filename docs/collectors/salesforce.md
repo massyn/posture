@@ -8,15 +8,14 @@ For anyone collecting from Salesforce: the configuration it needs and the column
 
 | Config key | Environment variable |
 | --- | --- |
-| `username` | `SALESFORCE_USERNAME` |
-| `password` | `SALESFORCE_PASSWORD` |
-| `token` | `SALESFORCE_TOKEN` |
+| `consumer_key` | `SALESFORCE_CONSUMER_KEY` |
+| `consumer_secret` | `SALESFORCE_CONSUMER_SECRET` |
+| `domain` | `SALESFORCE_DOMAIN` |
 
 ### Optional
 
 | Config key | Environment variable |
 | --- | --- |
-| `domain` | `SALESFORCE_DOMAIN` |
 | `schema_file` | `SALESFORCE_SCHEMA_FILE` |
 
 ## Example
@@ -24,7 +23,7 @@ For anyone collecting from Salesforce: the configuration it needs and the column
 ```python
 from posture import CCM
 
-ccm = CCM("salesforce")  # credentials from SALESFORCE_USERNAME, SALESFORCE_PASSWORD, SALESFORCE_TOKEN
+ccm = CCM("salesforce")  # credentials from SALESFORCE_CONSUMER_KEY, SALESFORCE_CONSUMER_SECRET, SALESFORCE_DOMAIN
 df = ccm.collect("domain__c")
 df = ccm.collect("fixed_asset__c")
 df = ccm.collect("krow__location__c")
@@ -39,7 +38,7 @@ from pathlib import Path
 
 from posture import CCM
 
-ccm = CCM("salesforce")  # credentials from SALESFORCE_USERNAME, SALESFORCE_PASSWORD, SALESFORCE_TOKEN
+ccm = CCM("salesforce")  # credentials from SALESFORCE_CONSUMER_KEY, SALESFORCE_CONSUMER_SECRET, SALESFORCE_DOMAIN
 
 output_dir = Path("output")
 output_dir.mkdir(exist_ok=True)

@@ -1,0 +1,4 @@
+{"rules": [
+  {"comment": "Web", "policy": "allow", "protocol": "tcp", "srcPort": "Any", "srcCidr": "Any", "destPort": "443", "destCidr": "192.168.1.0/24", "syslogEnabled": false},
+  {"comment": "Telnet", "policy": "deny", "protocol": "tcp", "srcPort": "Any", "srcCidr": "Any", "destPort": "23", "destCidr": "Any"}
+]}

@@ -1,0 +1,3 @@
+[
+  {"upgradeId": "1234", "network": {"id": "N_2", "name": "Warehouse"}, "status": "Completed", "time": "2022-11-01T00:00:00Z", "completedAt": "2020-11-05 15:50:05 UTC", "productTypes": "wireless", "toVersion": {"id": "2888", "firmware": "wireless-11-2-1", "releaseDate": "2022-03-17T17:22:52Z"}}
+]

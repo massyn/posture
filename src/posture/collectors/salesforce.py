@@ -1,12 +1,10 @@
 """Salesforce collector.
 
-Uses ``simple_salesforce`` (an approved SDK exception — see CLAUDE.md's "no
-vendor SDKs unless the API has bespoke machinery the base class can't
-generalise" rule; approved here because the alternative is hand-rolling
-Salesforce's SOAP login flow, which is exactly the kind of vendor-specific
-machinery that rule exists to avoid reimplementing). Auth is username +
-password + security token — the same credentials the org's Salesforce admin
-hands out, no connected app (client id/secret) required.
+Uses ``simple_salesforce`` (an approved SDK exception — see the dependencies
+rule in ``docs/ARCHITECTURE.md``). Auth is the OAuth2 client credentials flow:
+a connected app's consumer key and secret, exchanged at the org's My Domain
+host for a token that acts as the app's "Run As" user. No username, password or
+security token is involved.
 
 Unlike every other collector here, resources aren't hand-written per endpoint:
 ``salesforce.json`` declares one entry per Salesforce object as a flat
@@ -27,9 +25,11 @@ Dependencies
 from __future__ import annotations
 
 import json
+import re
 from importlib.resources import files
 from pathlib import Path
 from typing import Any, ClassVar
+from urllib.parse import urlsplit
 
 from posture.base import Collector, RateLimitedSignal, UnauthorizedSignal
 from posture.exceptions import AuthenticationError
@@ -58,15 +58,32 @@ MANIFEST: dict[str, dict[str, Any]] = _load_manifest(
 )
 
 
+def _my_domain(value: str) -> str:
+    """Reduce any way of writing an org's My Domain to ``<name>.my``.
+
+    Accepts "acme", "acme.my", "acme.my.salesforce.com" or the full URL.
+    """
+    host = urlsplit(value).netloc or value.strip().strip("/")
+    name = host.lower().removesuffix(".salesforce.com").removesuffix(".my")
+    # The shared login hosts can't identify an org, which this flow requires.
+    if name in ("login", "test") or not re.fullmatch(r"[a-z0-9.-]+", name):
+        raise AuthenticationError(
+            f"{value!r} is not a Salesforce My Domain",
+            source="salesforce",
+            hint="set SALESFORCE_DOMAIN to your org's My Domain name, "
+            'e.g. "acme" for acme.my.salesforce.com',
+        )
+    return f"{name}.my"
+
+
 class SalesforceCollector(Collector):
     env_prefix = "SALESFORCE"
     display_name = "Salesforce"
     manifest = MANIFEST
     config_keys: ClassVar[dict[str, bool]] = {
-        "username": True,
-        "password": True,
-        "token": True,
-        "domain": False,
+        "consumer_key": True,
+        "consumer_secret": True,
+        "domain": True,
         "schema_file": False,
     }
 
@@ -74,10 +91,6 @@ class SalesforceCollector(Collector):
         self, config: dict[str, Any] | None = None, *, record_limit: int | None = None
     ) -> None:
         super().__init__(config, record_limit=record_limit)
-        # None = production (login.salesforce.com); "test" = sandbox
-        # (test.salesforce.com); simple_salesforce also accepts a custom My
-        # Domain string here for orgs that need one.
-        self._domain = self._config.get("domain")
         self._sf: Any = None
 
         # Unlike every other collector's manifest (fixed per source), this one
@@ -97,18 +110,19 @@ class SalesforceCollector(Collector):
                 'Install it with: pip install "posture[salesforce]"'
             ) from exc
 
+        domain = _my_domain(self._config["domain"])
         try:
             self._sf = Salesforce(
-                username=self._config["username"],
-                password=self._config["password"],
-                security_token=self._config["token"],
-                domain=self._domain,
+                consumer_key=self._config["consumer_key"],
+                consumer_secret=self._config["consumer_secret"],
+                domain=domain,
             )
         except Exception as exc:
             raise AuthenticationError(
-                "Salesforce rejected the provided username/password/security token",
+                "Salesforce rejected the OAuth2 client credentials",
                 source="salesforce",
-                hint="check SALESFORCE_USERNAME/PASSWORD/SALESFORCE_TOKEN",
+                hint="check SALESFORCE_CONSUMER_KEY/CONSUMER_SECRET/DOMAIN, and that "
+                "the app has the client credentials flow enabled with a Run As user",
             ) from exc
 
     def _fetch_page(

@@ -42,7 +42,7 @@ _DOTENV_KEYS = frozenset(dotenv_values(_dotenv_path)) - frozenset(os.environ)
 load_dotenv(_dotenv_path)
 logger.debug("loaded .env via python-dotenv")
 
-__version__ = "1.22.1"
+__version__ = "2.0.0"
 
 __all__ = [
     "CCM",
@@ -103,6 +103,7 @@ def _register_sources() -> None:
     from posture.collectors.macadmins import MacadminsCollector
     from posture.collectors.mailgun import MailgunCollector
     from posture.collectors.mde import MdeCollector
+    from posture.collectors.meraki import MerakiCollector
     from posture.collectors.miro import MiroCollector
     from posture.collectors.nullify import NullifyCollector
     from posture.collectors.obsidian import ObsidianCollector
@@ -167,6 +168,7 @@ def _register_sources() -> None:
     _SOURCES["macadmins"] = MacadminsCollector
     _SOURCES["mde"] = MdeCollector
     _SOURCES["mailgun"] = MailgunCollector
+    _SOURCES["meraki"] = MerakiCollector
     _SOURCES["miro"] = MiroCollector
     _SOURCES["nullify"] = NullifyCollector
     _SOURCES["obsidian"] = ObsidianCollector

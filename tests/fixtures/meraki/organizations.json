@@ -1,0 +1,4 @@
+[
+  {"id": "1", "name": "Acme", "api": {"enabled": true}, "licensing": {"model": "co-term"}},
+  {"id": "2", "name": "Locked", "api": {"enabled": false}}
+]

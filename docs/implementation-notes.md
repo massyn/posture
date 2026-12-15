@@ -147,9 +147,9 @@ is given.
 
 ## Salesforce
 
-Auth is username + password + security token (no connected
-app / client id-secret needed). The alternative would be hand-rolling
-Salesforce's SOAP login flow, so `simple_salesforce` is an approved vendor-SDK
+Auth is the OAuth2 client credentials flow (consumer key and secret against the
+org's My Domain host); SOAP username/password login was removed in 2.0.0.
+`simple_salesforce` remains an approved vendor-SDK
 exception alongside `pytenable` (see the dependencies rule in [Guardrails](ARCHITECTURE.md#guardrails)). Resources
 aren't hand-written per endpoint: `salesforce.json` declares one entry per
 Salesforce object as a flat `{field_name: type}` map, and both the SOQL query
@@ -1182,3 +1182,22 @@ well-corroborated across multiple independent sources; `alerts`,
 `sites`, and `groups` are lower confidence. Verify field names/nesting
 against a real tenant's response before relying on this collector,
 particularly for `alerts`.
+
+## Cisco Meraki
+
+Raw `requests` against Dashboard API v1 with a static bearer API key. Meraki
+redirects some calls to another of its own hosts, and `requests` drops
+`Authorization` on a cross-host redirect, so the collector keeps the header for
+Meraki domains over HTTPS only; `Link` header pagination is held to the same
+check. Organisation-wide resources walk one organisation and one API page at a
+time, so `collect_page()` stays page-bounded. Per-network settings
+(`appliance_firewall_rules`, `wireless_ssids`, `appliance_intrusion`,
+`appliance_malware`) fan out over networks with the matching product type, three
+workers by default (`max_workers`) because the rate limit of about 10 requests
+per second is shared by every API client of the organisation. Intrusion and
+malware settings depend on licensing, so a network answering HTTP 400 yields a
+row with the reason in `error` instead of failing the resource. SSID pre-shared
+keys and the network enrolment string are left out of the manifest.
+**Caveat:** `MANIFEST` column paths were built from the API reference (version
+1.77.0), not a live tenant. Verify them against a real organisation before
+relying on this collector.
