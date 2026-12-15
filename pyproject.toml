@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "posture"
-version = "1.22.1"
+version = "2.0.0"
 description = "Runtime-agnostic Python library for CCM (Continuous Control Monitoring) data collection."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -35,7 +35,7 @@ tenablesc = [
     "pytenable>=1.4",
 ]
 salesforce = [
-    "simple-salesforce>=1.12",
+    "simple-salesforce>=1.12.5",
 ]
 google_workspace = [
     "cryptography>=42",
@@ -66,7 +66,7 @@ dev = [
     "black>=24.0",
     "ruff>=0.17,<0.18",
     "pytenable>=1.4",
-    "simple-salesforce>=1.12",
+    "simple-salesforce>=1.12.5",
     "cryptography>=42",
     "jinja2>=3.1",
     "google-cloud-storage>=2.10",

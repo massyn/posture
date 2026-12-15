@@ -1,0 +1,3 @@
+[
+  {"number": 0, "name": "Staff", "enabled": true, "authMode": "psk", "psk": "s3cret-psk", "encryptionMode": "wpa", "wpaEncryptionMode": "WPA2 only", "minBitrate": 11}
+]

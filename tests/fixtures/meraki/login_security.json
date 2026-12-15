@@ -1,0 +1,1 @@
+{"enforcePasswordExpiration": true, "passwordExpirationDays": 90, "enforceTwoFactorAuth": true, "loginIpRanges": [], "apiAuthentication": {"ipRestrictionsForKeys": {"enabled": false, "ranges": []}}}

@@ -24,9 +24,14 @@ markdown_extensions:
   - pymdownx.snippets:
       base_path: ["."]
 
-# Internal planning notes, not part of the published site.
+# Builds release-notes.md from the files in docs/release-notes/.
+hooks:
+  - scripts/mkdocs_release_notes.py
+
+# Internal planning notes, and the per-version files the hook above joins into one page.
 exclude_docs: |
   BACKLOG.md
+  release-notes/
 
 nav:
   - Home: index.md
@@ -44,6 +49,7 @@ nav:
   - Reference:
       - API: reference/api.md
       - Errors: reference/errors.md
+      - Release notes: release-notes.md
       - Implementation notes: implementation-notes.md
   - Contributing:
       - Architecture: ARCHITECTURE.md

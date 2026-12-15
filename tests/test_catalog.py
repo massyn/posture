@@ -42,6 +42,7 @@ def test_catalog_lists_all_registered_sources() -> None:
         "knowbe4",
         "macadmins",
         "mailgun",
+        "meraki",
         "mde",
         "miro",
         "nullify",

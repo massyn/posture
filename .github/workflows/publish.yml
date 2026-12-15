@@ -240,10 +240,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # Hand-written notes, when present, go above the generated list of pull requests.
+          notes=()
+          if [ -f "docs/release-notes/${VERSION}.md" ]; then
+              notes=(--notes-file "docs/release-notes/${VERSION}.md")
+          fi
           gh release create "v${VERSION}" dist/* \
               --title "v${VERSION}" \
               --target "${GITHUB_SHA}" \
-              --generate-notes
+              --generate-notes "${notes[@]}"
 
       - name: Announce on Mastodon
         env:

@@ -5,6 +5,7 @@ For anyone provisioning access for a collector. Each runbook creates a read-only
 - [Aikido Security](aikido.md)
 - [AppOmni](appomni.md)
 - [Cisco Duo](duo.md)
+- [Cisco Meraki](meraki.md)
 - [Cloudflare](cloudflare.md)
 - [CrowdStrike](crowdstrike.md)
 - [Crowdstrike Falcon Cloud Security (CSPM)](crowdstrike_cspm.md)

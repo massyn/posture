@@ -1,0 +1,4 @@
+[
+  {"id": "N_1", "organizationId": "1", "name": "Head office", "productTypes": ["appliance", "switch"]},
+  {"id": "N_2", "organizationId": "1", "name": "Warehouse", "productTypes": ["wireless"]}
+]

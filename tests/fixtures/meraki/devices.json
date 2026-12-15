@@ -1,0 +1,3 @@
+[
+  {"serial": "Q234-ABCD-5678", "name": "My AP", "model": "MR34", "productType": "wireless", "networkId": "N_2", "firmware": "wireless-25-14", "lat": 37.41, "lng": -122.09, "configurationUpdatedAt": "2026-09-15T01:19:07Z", "conversion": {"status": null}}
+]
