@@ -10,6 +10,10 @@ updates:
     ignore:
       - dependency-name: "python-dateutil"
         update-types: ["version-update:semver-major"]
+      # snowflake-connector-python requires protobuf<7, so a 7.x bump breaks the
+      # hash-locked Docker install. Remove once snowflake allows protobuf 7.
+      - dependency-name: "protobuf"
+        update-types: ["version-update:semver-major"]
     groups:
       python-dependencies:
         patterns:
