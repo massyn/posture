@@ -20,13 +20,13 @@ attrs==26.1.0 \
     --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \
     --hash=sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32
     # via zeep
-boto3==1.45.0 \
-    --hash=sha256:20f5ccf84e3d75503cd15ecd8a2a4406aed0b2afcacf6fa254c02ca91f8358c1 \
-    --hash=sha256:c21b47cb2a260b9cdd2d873c34c1ce068b2b007a5295017d7f60b579ebeda844
+boto3==1.45.2 \
+    --hash=sha256:a9d1eca32d65f654be98d89f4713c402ae663dd0687b229e4ac98b0de9ce1106 \
+    --hash=sha256:d657bb4ad994863fe4887b0be689d1c68f269d8c5794a5c18dca8994eca1b350
     # via posture (pyproject.toml)
-botocore==1.45.0 \
-    --hash=sha256:7e6e691d806f1e055689cd11a2933669ed2fc92ca1e531d9b837db0d44684a6b \
-    --hash=sha256:d959866a2b95c403766dbf6fc3be36f7d9c08cb05bdf400d90e5e3d7adff81f7
+botocore==1.45.2 \
+    --hash=sha256:5e4592401f31ea60f9bca621af15c6d1bf51e15c014ddef5f906e93298b4a8c6 \
+    --hash=sha256:6c9f7b49c613e695b5f1be5616b58f109978acbe3b6d9deba7ca073c02846e76
     # via
     #   boto3
     #   s3transfer
@@ -403,17 +403,17 @@ duckdb==2.0.1 \
     --hash=sha256:f8c5bf863b967ee1fa9b068d1a048c9a3b4b11ad8c17d57df70cd50b67334a10 \
     --hash=sha256:f9458590d4f88d3c862393e3f709c097dc61dcb68533cc895b5d91545736bed6
     # via posture (pyproject.toml)
-google-api-core==2.46.1 \
-    --hash=sha256:38799a020795873a0292d5a0a9d427639f35d817c42e43d67de06c7cfe4b4b4c \
-    --hash=sha256:e6566c90684b200da451f0a6ea18b4d398092e09f166349447a7144b61a843a7
+google-api-core==2.46.2 \
+    --hash=sha256:5904871e1779d85dbf44768ec8f3927c736816bc4a18ad824e2aa18e9e91623f \
+    --hash=sha256:5bd3274bbd7fdb4c4d0cf423da10afa0b9aa100d012cc4921757e1b74ee2eb9a
     # via
     #   google-cloud-bigquery
     #   google-cloud-core
     #   google-cloud-storage
     #   pandas-gbq
-google-auth==2.63.6 \
-    --hash=sha256:726e51026e783101621746efabc8331ab2bf5551dd752e18f9f3af5f7e1a694f \
-    --hash=sha256:c42e7b4d62e15881fd41c222faa23b282c50b49814402c06f1dbe19619505606
+google-auth==2.63.7 \
+    --hash=sha256:98b2b03bdd951e643512e34d3da528c1a7af85d4d2fead61512c3f5a89a3b944 \
+    --hash=sha256:f16b9bebc3ce358cbc1196d2ce052c8aad0742a0ab869ec07f85de586abb6058
     # via
     #   google-api-core
     #   google-auth-oauthlib
@@ -422,9 +422,9 @@ google-auth==2.63.6 \
     #   google-cloud-storage
     #   pandas-gbq
     #   pydata-google-auth
-google-auth-oauthlib==1.5.0 \
-    --hash=sha256:71625fdea21c6c03217eb9ff13741c3096e6d257ebca0ad084dbd6e9f4aa4ef4 \
-    --hash=sha256:b351107c7dd9017f426cbb0272ea1bc04f469020fd18f4443c7d40362e0b1510
+google-auth-oauthlib==1.6.0 \
+    --hash=sha256:654fa95d015fd3968167fcb10251759b2becf07afde10f4c5fd33f09661e66b3 \
+    --hash=sha256:e7057df843732e031bbe0f3666172166b4080bccf05df1f6d84bc9993aea6c9b
     # via
     #   pandas-gbq
     #   pydata-google-auth
@@ -434,9 +434,9 @@ google-cloud-bigquery==3.47.1 \
     # via
     #   pandas-gbq
     #   posture (pyproject.toml)
-google-cloud-core==2.9.1 \
-    --hash=sha256:7d7765d08529ae82eb94c5f0409787c6c195d9de950bb0aadf08d3d5c4ab5f4f \
-    --hash=sha256:a8b3202f00dcb3114b6bffe3490e234be443bb653f9fd79cd54bc29122cdf191
+google-cloud-core==2.9.2 \
+    --hash=sha256:d4e66eff6820044cf239ee5782eaa3f21f39833fab8061c2ac811141efbbd23a \
+    --hash=sha256:e89f2fc35ceae247803940c17fec20ee447a270f4f945a1d44c708c392adf49b
     # via
     #   google-cloud-bigquery
     #   google-cloud-storage
@@ -479,9 +479,9 @@ google-crc32c==1.9.1 \
     # via
     #   google-cloud-storage
     #   google-resumable-media
-google-resumable-media==2.11.0 \
-    --hash=sha256:f43d15e6a7f818f762eaead0f369c551f8275a4179c9d6225d0d259f49b87b5d \
-    --hash=sha256:febd83686752799661b4de575f0b993c5c25c349a5362556fc4d7be164056a37
+google-resumable-media==2.11.1 \
+    --hash=sha256:295299bf590682f1bdeb381cec845e3c95c04b1efa7c118342c2fca2d47b2d38 \
+    --hash=sha256:e00ecb2af9297fcd49a5b5fd444130f62b3b239f93ced529d61c0046d022e0af
     # via
     #   google-cloud-bigquery
     #   google-cloud-storage
