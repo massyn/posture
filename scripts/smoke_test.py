@@ -10,7 +10,9 @@ shown as it happens. Afterwards it lists every parquet file with its size and
 row count, and checks that:
 
 - ``posturecollect`` exited cleanly, which means no table failed (a source
-  whose credentials are missing fails, so a missing secret is loud);
+  whose credentials are missing fails, so a missing secret is loud). The one
+  exception is a table that failed with an HTTP 500 Internal Server Error:
+  that is the vendor's fault, so it is a warning and the test still passes;
 - every source produced at least one readable, non-empty parquet file.
 
 A single empty table writes no file, so the check is per source, not per table.
@@ -24,6 +26,7 @@ script never prints the environment.
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +49,26 @@ DEFAULT_SOURCES = [
 ]
 
 POSTURECOLLECT = [sys.executable, "-m", "posture.cli"]
+
+# A row of the summary table posturecollect logs: table, records, seconds, status.
+FAILED_ROW = re.compile(r" INFO (\S+) +\d+ +[\d.]+ +failed: (.*)")
+INTERNAL_SERVER_ERROR = re.compile(r"500 Server Error|\(HTTP 500\)")
+
+
+def _run_collect(command: list[str]) -> tuple[int, dict[str, str]]:
+    """Run ``posturecollect``, showing its log as it happens, and return its
+    exit status and the reason each failed table gave."""
+    failed: dict[str, str] = {}
+    with subprocess.Popen(
+        command, stderr=subprocess.PIPE, text=True, encoding="utf-8"
+    ) as process:
+        for line in process.stderr:
+            sys.stderr.write(line)
+            sys.stderr.flush()
+            row = FAILED_ROW.search(line)
+            if row:
+                failed[row[1]] = row[2].strip()
+    return process.returncode, failed
 
 
 def _size(num_bytes: int) -> str:
@@ -95,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         print(f"posturecollect --include {' '.join(args.include)} --record-hosts\n")
         sys.stdout.flush()
-        run = subprocess.run(
+        returncode, failed = _run_collect(
             [
                 *POSTURECOLLECT,
                 "--include",
@@ -103,11 +126,16 @@ def main(argv: list[str] | None = None) -> int:
                 "--record-hosts",
                 "--output",
                 str(output),
-            ],
-            check=False,
+            ]
         )
-        if run.returncode != 0:
-            problems.append(f"posturecollect exited with status {run.returncode}")
+        vendor_errors = {
+            table: reason
+            for table, reason in failed.items()
+            if INTERNAL_SERVER_ERROR.search(reason)
+        }
+        # Tolerated only when 500s account for every failure.
+        if returncode != 0 and (not failed or failed != vendor_errors):
+            problems.append(f"posturecollect exited with status {returncode}")
 
         print("\nParquet files written:\n")
         print(f"{'file':<56}{'rows':>12}{'size':>12}")
@@ -127,12 +155,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{path.name:<56}{rows:>12,}{_size(size):>12}")
         print(f"\n{len(usable)} usable file(s), {_size(total_bytes)} in total")
 
+        excused = {f"{table}.parquet" for table in vendor_errors}
         for source in args.include:
-            if not expected[source] & usable:
+            if not expected[source] & (usable | excused):
                 problems.append(f"{source}: no non-empty parquet file was written")
     finally:
         shutil.rmtree(output, ignore_errors=True)
         print(f"Deleted {output}")
+
+    for table, reason in vendor_errors.items():
+        print(f"\nWARNING: {table} got an internal server error: {reason}")
 
     if problems:
         print("\nSMOKE TEST FAILED")

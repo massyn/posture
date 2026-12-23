@@ -52,6 +52,8 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
 2. Lists every parquet file with its row count and size, and the total.
 3. Fails if `posturecollect` reported any failed table, or if a source wrote no readable,
    non-empty parquet file. A single empty table writes no file, so the check is per source.
+   A table that failed with an HTTP 500 Internal Server Error is the exception: the vendor is
+   at fault, so the test logs a warning and passes, unless something else failed too.
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
 The `docker` job in the same workflow builds the container image on every pull request and

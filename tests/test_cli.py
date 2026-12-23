@@ -625,7 +625,7 @@ def test_push_to_backends_failure_does_not_stop_other_backends(
         )
 
     assert healthy.rows == 2
-    assert "postgres: upload to table t failed" in caplog.messages
+    assert "postgres: upload to table t failed: connection refused" in caplog.messages
 
 
 @responses.activate
@@ -645,3 +645,24 @@ def test_main_misconfigured_postgres_fails_the_run(
     output = capsys.readouterr().err
     assert "postgres: upload to table macadmins_macos_cves failed" in output
     assert "failed: postgres: Missing required config" in output
+
+
+@pytest.mark.parametrize(("level", "has_traceback"), [("INFO", False), ("DEBUG", True)])
+def test_failed_table_logs_traceback_only_at_debug(
+    monkeypatch, caplog, level: str, has_traceback: bool
+) -> None:
+    from posture.exceptions import SourceUnknown
+
+    def _raise_source_unknown(*args, **kwargs):
+        raise SourceUnknown("500 Server Error")
+
+    monkeypatch.setattr(cli, "CCM", _raise_source_unknown)
+
+    with caplog.at_level(level, logger="posture.cli"):
+        cli._collect_source(
+            "macadmins", [], Path("unused"), [], {}, history=False, mode="append"
+        )
+
+    (record,) = caplog.records
+    assert record.getMessage() == "macadmins: skipped: 500 Server Error"
+    assert bool(record.exc_info) is has_traceback
