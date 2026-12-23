@@ -294,3 +294,40 @@ jobs:
           fi
 
           command -v jq >/dev/null 2>&1 && jq -r '"Posted: \(.url)"' /tmp/mastodon_response.json || cat /tmp/mastodon_response.json
+
+  # Says how a release build ended. It is a separate job so that a failed test or version check,
+  # which skips publish altogether, is still reported. A merge without a version bump publishes
+  # nothing and stays quiet.
+  notify:
+    needs: [version-check, test, publish]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.publish.result == 'success' || contains(needs.*.result, 'failure'))
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Notify ntfy (success)
+        if: needs.publish.result == 'success'
+        continue-on-error: true
+        env:
+          NTFY_BUILD: ${{ secrets.NTFY_BUILD }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          curl -fsS --max-time 20 \
+            -H "Title: posture" \
+            -H "Tags: white_check_mark" \
+            -d "Publish succeeded: ${VERSION} is on PyPI" \
+            "https://ntfy.sh/${NTFY_BUILD}"
+
+      - name: Notify ntfy (failure)
+        if: needs.publish.result != 'success'
+        continue-on-error: true
+        env:
+          NTFY_BUILD: ${{ secrets.NTFY_BUILD }}
+        run: |
+          curl -fsS --max-time 20 \
+            -H "Title: posture" \
+            -H "Priority: high" \
+            -H "Tags: rotating_light" \
+            -d "Publish failed: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "https://ntfy.sh/${NTFY_BUILD}"
