@@ -1848,9 +1848,9 @@ yarl==1.25.1 \
     --hash=sha256:f61964f235a43738bfac50da46fc4254943a7eea3051aeb0b6fc7c992c29fadc \
     --hash=sha256:fe01645169a2112aa1d4ebc3e4c5f029c5c8f97adfc32e5d37c993b39a994d75
     # via gql
-zeep==4.3.3 \
-    --hash=sha256:5adfae35582848819f8bb97b6ea9f1a34a2d4851a539f830e14dbab09961dd18 \
-    --hash=sha256:99d5059f92f721020998695fd9c85289ccb03ec5a2398ad49c6dbe43f19cfb94
+zeep==5.0.0 \
+    --hash=sha256:a4999880b11e9efb45dd4446bbd4252a49dfcbdee77c238d02ecde214c8cd979 \
+    --hash=sha256:d8b0a97861dd59b1dc31c58b82a500b07a584e82f7668d5955d995f2527bc5b3
     # via simple-salesforce
 
 # The following packages are considered to be unsafe in a requirements file:

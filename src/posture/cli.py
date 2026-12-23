@@ -621,7 +621,7 @@ def _push_to_backends(
                 mode=_backend_mode(backend_key, mode),
             )
         except PostureError as exc:
-            logger.exception("%s: upload to table %s failed", backend_key, stem)
+            _log_failure("%s: upload to table %s failed", backend_key, stem)
             failures.append((backend_key, exc))
 
     for backend_key, (bucket, prefix) in object_backends.items():
@@ -638,13 +638,22 @@ def _push_to_backends(
                     mode=effective_mode,
                 )
         except PostureError as exc:
-            logger.exception("%s: upload of %s failed", backend_key, stem)
+            _log_failure("%s: upload of %s failed", backend_key, stem)
             failures.append((backend_key, exc))
 
     if failures:
         raise StorageWriteError(
             "; ".join(f"{key}: {exc}" for key, exc in failures)
         ) from failures[0][1]
+
+
+def _log_failure(message: str, *args: object) -> None:
+    """Log the exception being handled as one line, without a traceback, so a
+    failed table doesn't look like a crash. ``--debug`` adds the traceback."""
+    exc = sys.exc_info()[1]
+    logger.error(
+        f"{message}: %s", *args, exc, exc_info=logger.isEnabledFor(logging.DEBUG)
+    )
 
 
 def _collect_resource(
@@ -723,7 +732,7 @@ def _collect_source(
     try:
         ccm = CCM(source)
     except (PostureError, ValueError) as exc:
-        logger.exception("%s: skipped", source)
+        _log_failure("%s: skipped", source)
         return [
             {"table": source, "records": 0, "seconds": 0.0, "status": f"failed: {exc}"}
         ]
@@ -738,7 +747,7 @@ def _collect_source(
         try:
             table_backends.append((key, open_storage(key)))
         except PostureError as exc:
-            logger.exception("%s: cannot use %s backend", source, key)
+            _log_failure("%s: cannot use %s backend", source, key)
             table_backends.append((key, _UnavailableBackend(exc)))
 
     results: list[dict[str, Any]] = []
@@ -760,7 +769,7 @@ def _collect_source(
             )
         except PostureError as exc:
             seconds = time.monotonic() - started
-            logger.exception("%s.%s: failed after %.1fs", source, resource, seconds)
+            _log_failure("%s.%s: failed after %.1fs", source, resource, seconds)
             results.append(
                 {
                     "table": stem,
@@ -935,8 +944,8 @@ def _run_collection(
         for future, source in futures.items():
             try:
                 all_results.extend(future.result())
-            except Exception as exc:
-                logger.exception("%s: unhandled error", source)
+            except Exception as exc:  # noqa: BLE001 - one source must not stop the rest
+                _log_failure("%s: unhandled error", source)
                 all_results.append(
                     {
                         "table": source,

@@ -57,6 +57,7 @@ from posture.base import (
     Collector,
     PermissionDeniedSignal,
     RateLimitedSignal,
+    TransientServerErrorSignal,
     UnauthorizedSignal,
 )
 
@@ -65,6 +66,9 @@ logger = logging.getLogger("posture.collectors.mailgun")
 _BASES = {"us": "https://api.mailgun.net", "eu": "https://api.eu.mailgun.net"}
 _PAGE_SIZE = 100
 _FANOUT_MAX_WORKERS = 5
+# Mailgun returns the odd one-off 500, so these are retried by the base class.
+_TRANSIENT_SERVER_ERROR_CODES = frozenset({500, 502, 503, 504})
+_SERVER_ERROR_RETRY_AFTER_SECONDS = 5.0
 
 MANIFEST: dict[str, dict[str, Any]] = {
     "domains": {
@@ -252,6 +256,16 @@ class MailgunCollector(Collector):
             retry_after = response.headers.get("Retry-After")
             raise RateLimitedSignal(
                 retry_after=float(retry_after) if retry_after else None
+            )
+        if response.status_code in _TRANSIENT_SERVER_ERROR_CODES:
+            retry_after = response.headers.get("Retry-After")
+            raise TransientServerErrorSignal(
+                response.status_code,
+                (
+                    float(retry_after)
+                    if retry_after
+                    else _SERVER_ERROR_RETRY_AFTER_SECONDS
+                ),
             )
         if response.status_code == 401:
             raise UnauthorizedSignal()

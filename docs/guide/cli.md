@@ -28,7 +28,7 @@ posturecollect --output ./data                   # base directory for the parque
 posturecollect --output ./data --history         # one dated file per table per day, instead of overwriting
 posturecollect --no-history                      # overwrite, even if POSTURE_HISTORY=true
 posturecollect --thread 5                        # collect this many sources concurrently (default: $POSTURE_THREAD, else 3)
-posturecollect --debug                           # verbose debug-level logging
+posturecollect --debug                           # verbose logging, with full tracebacks for failures
 posturecollect --env .env.nonprod                # read settings from this file instead of .env
 posturecollect --record-hosts                    # collect as normal, then print every host:port the run connected to
 ```
