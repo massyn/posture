@@ -335,3 +335,27 @@ def test_empty_results_keep_the_full_declared_columns() -> None:
 
         assert df.empty
         assert list(df.columns) == list(spec["columns"])
+
+
+@responses.activate
+def test_a_server_error_waits_then_retries(monkeypatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("posture.base.time.sleep", waits.append)
+    responses.add(responses.GET, f"{BASE}/v4/domains", status=500)
+    responses.add(responses.GET, f"{BASE}/v4/domains", json=_domains("a.example.com"))
+
+    df = CCM("mailgun", CONFIG).collect("domains")
+
+    assert list(df["name"]) == ["a.example.com"]
+    assert len(waits) == 1
+
+
+@responses.activate
+def test_a_persistent_server_error_fails_with_its_status(monkeypatch) -> None:
+    monkeypatch.setattr("posture.base.time.sleep", lambda _: None)
+    responses.add(responses.GET, f"{BASE}/v4/domains", status=500)
+
+    with pytest.raises(IncompleteCollection, match=r"\(HTTP 500\)"):
+        CCM("mailgun", CONFIG).collect("domains")
+
+    assert len(responses.calls) == 11  # the first try and ten retries
