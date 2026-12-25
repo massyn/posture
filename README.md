@@ -7,7 +7,7 @@ Databricks. The library never knows or cares where it executes.
 [![Publish to PyPI](https://github.com/massyn/posture/actions/workflows/publish.yml/badge.svg)](https://github.com/massyn/posture/actions/workflows/publish.yml)
 ![PyPI Version](https://img.shields.io/pypi/v/posture) ![PyPI Downloads](https://img.shields.io/pypi/dd/posture)
 
-Documentation: https://massyn.github.io/posture/
+Documentation: https://posture.massyn.net/
 
 ## Installation
 

@@ -1,28 +1,28 @@
 """cve-db collector.
 
-Raw ``requests`` against `cve-db <https://cve-db.pages.dev>`_, a free,
+Raw ``requests`` against `cve-db <https://cve.massyn.net>`_, a free,
 unauthenticated static export of NVD CVE data — no vendor SDK, and (like
 ``endoflife.py``) no credential to gate this collector: ``config_keys`` has
 no required keys.
 
 ``base_url`` (config key / ``CVE_DB_BASE_URL``, default
-``https://cve-db.pages.dev``) is optional, same normalised-host shape as
+``https://cve.massyn.net``) is optional, same normalised-host shape as
 Healthchecks' ``api_url``/DNSimple's ``endpoint``, for anyone mirroring the
 static export elsewhere.
 
 **Manifest-driven, not hardcoded.** ``GET {base_url}/manifest.json`` is the
 one thing this collector never assumes — every top-level key other than
-``_meta`` is a resource on offer, carrying the list of per-year gzipped CSV
-file URLs to pull (``<resource>.files.csv``). ``_meta`` itself is never read. Fetched once per instance (cached on
+``_meta`` is a resource on offer, carrying the list of numbered gzipped CSV
+page URLs to pull (``<resource>.files.csv``). ``_meta`` itself is never read. Fetched once per instance (cached on
 ``self._file_manifest``, populated lazily on first ``collect()`` — no
 network call at construction).
 
-**Pagination is by row count, not by file.** The per-year files are treated
+**Pagination is by row count, not by file.** The numbered files are treated
 as one continuous stream of rows and cut into pages of ``page_size`` rows
 (config key / ``CVE_DB_PAGE_SIZE``, default 25,000) — a page may hold the
-tail of one year and the head of the next, and only the final page is short.
-Year size is set by NVD's publishing volume (recent years are far larger than
-early ones), so a page-per-file scheme gives unbounded pages. The cursor is
+tail of one file and the head of the next, and only the final page is short.
+File size is set by the publisher (files can hold
+hundreds of thousands of rows), so a page-per-file scheme gives very large pages. The cursor is
 ``(file_index, row_offset)``. Only the file currently being read is held
 (``self._current_file``, an Arrow table — compact, unlike a list of Python
 dicts) and only the rows of the page being emitted are converted to records.
@@ -55,7 +55,7 @@ otherwise-string columns like `cwe`/`cvss_version`/`base_score` for very old
 or unscored CVEs). A second, narrower sentinel shows up only on the CVSS
 sub-metric flags (`is_remote`/`is_adjacent`/`is_local`/`is_physical`/
 `requires_auth`/`requires_user_interaction`): pre-CVSS CVEs from the late
-1990s (verified against the real `cve_summary_1999` file, 39 rows) carry an
+1990s (verified against the 1999 CVEs in the export, 39 rows) carry an
 **empty string**, not `"N/A"`, on exactly those columns — the same "no CVSS
 vector to derive this from" case, just a different literal. Both sentinels
 normalise to ``None`` in ``_to_records`` before records ever reach
@@ -79,7 +79,7 @@ from posture.base import Collector, RateLimitedSignal
 
 logger = logging.getLogger("posture.collectors.cve_db")
 
-_DEFAULT_BASE_URL = "https://cve-db.pages.dev"
+_DEFAULT_BASE_URL = "https://cve.massyn.net"
 _DEFAULT_PAGE_SIZE = 25_000
 
 MANIFEST: dict[str, dict[str, Any]] = {
@@ -145,7 +145,7 @@ class CveDbCollector(Collector):
         self._page_size = int(self._config.get("page_size", _DEFAULT_PAGE_SIZE))
         if self._page_size < 1:
             raise ValueError(f"page_size must be >= 1, got {self._page_size}")
-        # (url, table) of the year file currently being paged through, so
+        # (url, table) of the file currently being paged through, so
         # consecutive pages don't re-download it. Only one is ever held.
         self._current_file: tuple[str, pa.Table] | None = None
         # Resource -> list of gzipped CSV file URLs, read off manifest.json.

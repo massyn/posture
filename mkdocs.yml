@@ -1,6 +1,6 @@
 site_name: posture
 site_description: Credentials in, DataFrame out. CCM data collection for cloud and SaaS estates.
-site_url: https://massyn.github.io/posture/
+site_url: https://posture.massyn.net/
 repo_url: https://github.com/massyn/posture
 repo_name: massyn/posture
 edit_uri: edit/main/docs/
