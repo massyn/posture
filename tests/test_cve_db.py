@@ -8,8 +8,8 @@ from posture import CCM
 
 FIXTURES = Path(__file__).parent / "fixtures" / "cve_db"
 
-_SUMMARY_URL = "https://cve-db.pages.dev/cve_summary_2024.csv.gz"
-_CPE_URL = "https://cve-db.pages.dev/cve_cpe_2024.csv.gz"
+_SUMMARY_URL = "https://cve.massyn.net/cve_summary_2024.csv.gz"
+_CPE_URL = "https://cve.massyn.net/cve_cpe_2024.csv.gz"
 
 _MANIFEST_JSON = {
     "_meta": {"tables": {"cve_summary": 2, "cve_cpe": 2}},
@@ -21,7 +21,7 @@ _MANIFEST_JSON = {
 def _register_manifest_and_files() -> None:
     responses.add(
         responses.GET,
-        "https://cve-db.pages.dev/manifest.json",
+        "https://cve.massyn.net/manifest.json",
         json=_MANIFEST_JSON,
         status=200,
     )
@@ -71,7 +71,7 @@ def test_empty_string_sentinel_on_cvss_flags_normalises_to_null() -> None:
     # a different sentinel literal.
     responses.add(
         responses.GET,
-        "https://cve-db.pages.dev/manifest.json",
+        "https://cve.massyn.net/manifest.json",
         json=_MANIFEST_JSON,
         status=200,
     )
@@ -129,12 +129,10 @@ def test_manifest_json_fetched_once_across_resources() -> None:
 
 
 def _register_year_files(rows_per_year: dict[int, int]) -> dict[int, str]:
-    urls = {
-        y: f"https://cve-db.pages.dev/cve_summary_{y}.csv.gz" for y in rows_per_year
-    }
+    urls = {y: f"https://cve.massyn.net/cve_summary_{y}.csv.gz" for y in rows_per_year}
     responses.add(
         responses.GET,
-        "https://cve-db.pages.dev/manifest.json",
+        "https://cve.massyn.net/manifest.json",
         json={
             "_meta": {"tables": {"cve_summary": sum(rows_per_year.values())}},
             "cve_summary": {"files": {"csv": list(urls.values())}},
