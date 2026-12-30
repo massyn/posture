@@ -1,0 +1,20 @@
+{
+  "code": 200,
+  "msg": "Success",
+  "expMsg": null,
+  "data": {
+    "ppv": 3798.0,
+    "ppvDetail": {"ppv1": 1925.0, "ppv2": 1873.0, "ppv3": 0.0, "ppv4": 0.0, "pmeterDc": 0.0},
+    "soc": 16.8,
+    "pev": 0,
+    "pevDetail": {"ev1Power": null, "ev2Power": null, "ev3Power": null, "ev4Power": null},
+    "prealL1": 589.0,
+    "prealL2": 0.0,
+    "prealL3": 0.0,
+    "pbat": -2633.0,
+    "pgrid": 0.0,
+    "pload": 1165.0,
+    "pgridDetail": {"pmeterL1": 0.0, "pmeterL2": 0.0, "pmeterL3": 0.0}
+  },
+  "extra": null
+}

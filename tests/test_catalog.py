@@ -12,6 +12,7 @@ def test_catalog_lists_all_registered_sources() -> None:
 
     assert set(result) == {
         "aikido",
+        "alphaess",
         "appomni",
         "azure_entra",
         "bigfix",

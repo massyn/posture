@@ -1,0 +1,19 @@
+{
+  "code": 200,
+  "msg": "Success",
+  "expMsg": null,
+  "data": [
+    {
+      "sysSn": "AL0000000000001",
+      "popv": 5.0,
+      "minv": "SMILE-M10-S-INV",
+      "poinv": 9.999,
+      "cobat": 13.968,
+      "mbat": "SMILE_M_BAT_13.9P",
+      "surplusCobat": 13.968,
+      "usCapacity": 100.0,
+      "emsStatus": "Normal"
+    }
+  ],
+  "extra": null
+}

@@ -1,0 +1,30 @@
+{
+  "code": 200,
+  "msg": "Success",
+  "expMsg": null,
+  "data": [
+    {
+      "sysSn": "AL0000000000001",
+      "uploadTime": "2026-12-29 13:24:55",
+      "ppv": 7903.0,
+      "load": 4420.0,
+      "cbat": 20.8,
+      "feedIn": 0.0,
+      "gridCharge": 0.0,
+      "pbat": -3137.0,
+      "pchargingPile": 0
+    },
+    {
+      "sysSn": "AL0000000000001",
+      "uploadTime": "2026-12-29 00:04:55",
+      "ppv": 0.0,
+      "load": 512.0,
+      "cbat": 61.2,
+      "feedIn": 0.0,
+      "gridCharge": 0.0,
+      "pbat": 540.0,
+      "pchargingPile": 0
+    }
+  ],
+  "extra": null
+}
