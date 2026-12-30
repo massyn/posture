@@ -115,8 +115,10 @@ def test_error_code_raises_without_leaking_the_secret() -> None:
         responses.GET, SYSTEMS_URL, json={"code": 6007, "msg": "Sign check error"}
     )
 
+    ccm = CCM("alphaess", CONFIG)
+
     with pytest.raises(IncompleteCollection, match="6007") as raised:
-        CCM("alphaess", CONFIG).collect("systems")
+        ccm.collect("systems")
 
     assert "shh" not in str(raised.value)
 
@@ -129,8 +131,10 @@ def test_error_code_raises_without_leaking_the_secret() -> None:
 def test_power_rejects_bad_kwargs(kwargs: dict) -> None:
     responses.add(responses.GET, SYSTEMS_URL, json=_fixture("systems.json"))
 
+    ccm = CCM("alphaess", CONFIG)
+
     with pytest.raises(IncompleteCollection):
-        CCM("alphaess", CONFIG).collect("power", **kwargs)
+        ccm.collect("power", **kwargs)
 
 
 def test_unknown_timezone_fails_at_construction() -> None:
