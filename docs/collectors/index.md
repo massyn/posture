@@ -20,6 +20,15 @@ Reference for every supported source: its credentials runbook, and the tables it
 - [users](aikido.md#users)
 - [virtual_machines](aikido.md#virtual_machines)
 
+## [AlphaESS](alphaess.md)
+
+[Credentials](../credentials/alphaess.md)
+
+- [daily_energy](alphaess.md#daily_energy)
+- [live](alphaess.md#live)
+- [power](alphaess.md#power)
+- [systems](alphaess.md#systems)
+
 ## [AppOmni](appomni.md)
 
 [Credentials](../credentials/appomni.md)

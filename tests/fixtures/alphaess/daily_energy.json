@@ -1,0 +1,17 @@
+{
+  "code": 200,
+  "msg": "Success",
+  "expMsg": null,
+  "data": {
+    "sysSn": "AL0000000000001",
+    "theDate": "2026-12-29",
+    "eCharge": 9.0,
+    "epv": 46.9,
+    "eOutput": 0.51,
+    "eInput": 22.08,
+    "eGridCharge": 0.7,
+    "eDischarge": 8.7,
+    "eChargingPile": 0.0
+  },
+  "extra": null
+}

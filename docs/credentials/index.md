@@ -3,6 +3,7 @@
 For anyone provisioning access for a collector. Each runbook creates a read-only identity in the vendor's console and shows how to check it works.
 
 - [Aikido Security](aikido.md)
+- [AlphaESS](alphaess.md)
 - [AppOmni](appomni.md)
 - [Cisco Duo](duo.md)
 - [Cisco Meraki](meraki.md)
