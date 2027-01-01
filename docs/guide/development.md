@@ -38,7 +38,7 @@ The version lives in three places, and a bump changes all three in the same comm
 - `__version__` in `src/posture/__init__.py`
 - the hardcoded string in `tests/test_posture.py::test_version`
 
-A bump is a semver increment: raising the minor version resets the patch to zero. Bump the version only when the change should ship to PyPI. CI-only and docs-only changes do not need one. CI fails if the three places disagree, and skips the publish step when the version is not above the one on PyPI.
+Every merge to `main` publishes a release. If the version in the repository is higher than the one on PyPI, it is released as it is. Otherwise the publish run releases the PyPI version plus 0.0.1 without committing it, so the version in the repository can be behind PyPI. Bump by hand only for a minor or major release, starting from the latest version on PyPI: raising the minor version resets the patch to zero. CI fails if the three places disagree.
 
 ## Pre-release smoke test
 
@@ -57,7 +57,7 @@ before it reaches PyPI. The `smoke-test` job in `.github/workflows/publish.yml` 
 4. Deletes the directory, whatever the result. Nothing is uploaded as an artifact.
 
 The `docker` job in the same workflow builds the container image on every pull request and
-pushes it to Docker Hub as `massyn/posture` when a bumped version lands on `main`, or when the
+pushes it to Docker Hub as `massyn/posture` on every merge to `main`, or when the
 workflow is run by hand on `main`. The token in
 `DOCKER_TOKEN` must be able to push, so give it **Read & Write** access, not read-only.
 
@@ -70,7 +70,7 @@ pip-compile --allow-unsafe --generate-hashes --strip-extras --output-file=requir
   pyproject.toml
 ```
 
-To update the image without a PyPI release (a Dockerfile or lock change that does not bump the version), merge to main, then run the **Publish to PyPI** workflow by hand from the Actions tab on `main`. Only the Docker job pushes; the publish job needs a push with a bumped version.
+To rebuild the image without a PyPI release, run the **Publish to PyPI** workflow by hand from the Actions tab on `main`. Only the Docker job pushes.
 
 The smoke test installs from `requirements-smoke.txt`, which is hash-locked so a new release cannot change what runs with the secrets. Regenerate it when a dependency in `pyproject.toml` changes:
 
@@ -80,8 +80,7 @@ pip-compile --generate-hashes --output-file=requirements-smoke.txt --strip-extra
 
 The sources are `macadmins` and `endoflife` (no credentials) plus `cloudflare`, `github`,
 `uptimerobot`, `sonarcloud`, `healthchecks`, `docker` and `mailgun`. The job runs on pull
-requests only, never on `main`, and only when the version is bumped, so a change that will
-release is tested before it merges. Make `smoke-test` a required status check in the "Protect
+requests only, never on `main`, so every change is tested before it merges and releases. Make `smoke-test` a required status check in the "Protect
 main" ruleset so a branch cannot merge unless it passed. GitHub only offers a check for
 selection once it has run, so add it after the first pull request that runs it. Fork and
 Dependabot pull requests skip the job, because GitHub does not give them repository

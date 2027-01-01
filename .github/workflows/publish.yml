@@ -5,15 +5,19 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Rebuilds and pushes the Docker image from main without publishing to PyPI: the publish
-  # job only runs on a push with a bumped version.
+  # Rebuilds and pushes the Docker image from main without publishing to PyPI.
   workflow_dispatch:
+
+# One run per branch at a time, so two merges cannot choose the same version.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   version-check:
     runs-on: ubuntu-latest
     outputs:
-      bumped: ${{ steps.check.outputs.bumped }}
+      version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -22,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Check version is aligned and whether it was bumped
+      - name: Check version is aligned and choose the release version
         id: check
         run: |
           pip install -q packaging
@@ -67,11 +71,17 @@ jobs:
               published = Version(json.load(resp)["info"]["version"])
 
           print(f"local={local}  published={published}")
-          bumped = local > published
-          if not bumped:
-              print(f"Local version {local} is not above published {published}; PyPI publish will be skipped.")
+          # A merge to main always releases. If the repo's version is already on PyPI, release the
+          # next patch version instead. Only a push publishes; other events keep what is there.
+          if local > published:
+              release = local
+          elif os.environ["GITHUB_EVENT_NAME"] == "push":
+              release = f"{published.major}.{published.minor}.{published.micro + 1}"
+          else:
+              release = published
+          print(f"release={release}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-              fh.write(f"bumped={str(bumped).lower()}\n")
+              fh.write(f"version={release}\n")
           EOF
 
   test:
@@ -103,11 +113,10 @@ jobs:
     # Pre-release check: a real extraction against live services, so a change that is about to
     # ship is known to still pull data. It runs on pull requests only, never on main: make it a
     # required status check so a branch cannot merge unless it passed, and publish does not wait
-    # for it. It runs only when the version is bumped. Fork and Dependabot pull requests are
+    # for it. Fork and Dependabot pull requests are
     # skipped because GitHub withholds repository secrets from them.
     if: >-
       github.event_name == 'pull_request' &&
-      needs.version-check.outputs.bumped == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
@@ -146,12 +155,12 @@ jobs:
         run: python scripts/smoke_test.py
 
   # Builds the container image on every pull request, so a broken Dockerfile is caught before
-  # merge, and pushes it to Docker Hub when a bumped version lands on main or when the
+  # merge, and pushes it to Docker Hub on every push to main or when the
   # workflow is run by hand on main (an image-only update, no PyPI release). The token needs
   # write access to massyn/posture (Docker Hub personal access token: Read & Write).
   docker:
     needs: [version-check, test]
-    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && ((github.event_name == 'push' && needs.version-check.outputs.bumped == 'true') || github.event_name == 'workflow_dispatch'))
+    if: github.event_name == 'pull_request' || (github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -167,6 +176,11 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_TOKEN }}
+
+      - name: Set the release version
+        env:
+          VERSION: ${{ needs.version-check.outputs.version }}
+        run: python3 .github/scripts/bump_version.py --set "$VERSION"
 
       - name: Get version
         id: version
@@ -185,9 +199,7 @@ jobs:
 
   publish:
     needs: [version-check, test]
-    # Versions exist only for PyPI releases: CI-only and dev-dependency changes merge without a
-    # bump and simply skip publishing.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version-check.outputs.bumped == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # PyPI trusted publishing (OIDC): no long-lived API token is stored. id-token lets this job
     # request a short-lived credential that PyPI exchanges for an upload token, and the action
@@ -205,6 +217,11 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+
+      - name: Set the release version
+        env:
+          VERSION: ${{ needs.version-check.outputs.version }}
+        run: python3 .github/scripts/bump_version.py --set "$VERSION"
 
       - name: Get version
         id: version
@@ -296,8 +313,7 @@ jobs:
           command -v jq >/dev/null 2>&1 && jq -r '"Posted: \(.url)"' /tmp/mastodon_response.json || cat /tmp/mastodon_response.json
 
   # Says how a release build ended. It is a separate job so that a failed test or version check,
-  # which skips publish altogether, is still reported. A merge without a version bump publishes
-  # nothing and stays quiet.
+  # which skips publish altogether, is still reported.
   notify:
     needs: [version-check, test, publish]
     if: >-
