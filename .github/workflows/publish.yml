@@ -84,7 +84,11 @@ jobs:
               text=True,
               check=True,
           ).stdout.splitlines()
-          tags = {Version(name): commits for name, *commits in (line.split() for line in refs)}
+          tags = {
+              Version(name): commits
+              for name, *commits in (line.split() for line in refs)
+              if re.fullmatch(r"v\d+\.\d+\.\d+", name) # ignore other tags, such as v.1.0
+          }
           mine = [version for version, commits in tags.items() if os.environ["GITHUB_SHA"] in commits]
           latest = max([published, *tags])
           if os.environ["GITHUB_EVENT_NAME"] != "push":
