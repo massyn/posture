@@ -8,10 +8,11 @@ on:
   # Rebuilds and pushes the Docker image from main without publishing to PyPI.
   workflow_dispatch:
 
-# One run per branch at a time, so two merges cannot choose the same version.
+# One run per branch at a time, so two merges cannot choose the same version. queue: max keeps
+# every waiting run; by default a newer one would replace it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   version-check:
@@ -20,6 +21,8 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the release tags
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -33,6 +36,7 @@ jobs:
           python - <<'EOF'
           import os
           import re
+          import subprocess
           import sys
           import tomllib
           import urllib.request
@@ -71,14 +75,30 @@ jobs:
               published = Version(json.load(resp)["info"]["version"])
 
           print(f"local={local}  published={published}")
-          # A merge to main always releases. If the repo's version is already on PyPI, release the
-          # next patch version instead. Only a push publishes; other events keep what is there.
-          if local > published:
+          # A merge to main always releases. The publish job tags the version before uploading it, so
+          # a rerun of the same commit finds its tag and reuses it. Otherwise release the repo's
+          # version if it is new, else the next patch. Only a push publishes.
+          refs = subprocess.run(
+              ["git", "for-each-ref", "--format=%(refname:short) %(objectname) %(parent)", "refs/tags/v*"],
+              capture_output=True,
+              text=True,
+              check=True,
+          ).stdout.splitlines()
+          tags = {
+              Version(name): commits
+              for name, *commits in (line.split() for line in refs)
+              if re.fullmatch(r"v\d+\.\d+\.\d+", name) # ignore other tags, such as v.1.0
+          }
+          mine = [version for version, commits in tags.items() if os.environ["GITHUB_SHA"] in commits]
+          latest = max([published, *tags])
+          if os.environ["GITHUB_EVENT_NAME"] != "push":
+              release = local if local > published else published
+          elif mine:
+              release = max(mine)
+          elif local > latest:
               release = local
-          elif os.environ["GITHUB_EVENT_NAME"] == "push":
-              release = f"{published.major}.{published.minor}.{published.micro + 1}"
           else:
-              release = published
+              release = f"{latest.major}.{latest.minor}.{latest.micro + 1}"
           print(f"release={release}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
               fh.write(f"version={release}\n")
@@ -249,14 +269,36 @@ jobs:
           print(f"tables={sum(len(s['resources']) for s in sources.values())}")
           PY
 
+      # The tag holds the source as built, with its version. It is not on main: only the tag is
+      # pushed. It exists before the upload so that a rerun reuses this version.
+      - name: Tag the release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null; then
+              echo "v${VERSION} is already tagged"
+              exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --quiet || git commit -q -am "Release ${VERSION}"
+          git tag "v${VERSION}"
+          git push -q origin "refs/tags/v${VERSION}"
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1 (v1.14.3)
+        with:
+          skip-existing: true # a rerun after a successful upload
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          if gh release view "v${VERSION}" > /dev/null 2>&1; then
+              echo "Release v${VERSION} already exists"
+              exit 0
+          fi
           # Hand-written notes, when present, go above the generated list of pull requests.
           notes=()
           if [ -f "docs/release-notes/${VERSION}.md" ]; then
@@ -264,7 +306,7 @@ jobs:
           fi
           gh release create "v${VERSION}" dist/* \
               --title "v${VERSION}" \
-              --target "${GITHUB_SHA}" \
+              --verify-tag \
               --generate-notes "${notes[@]}"
 
       - name: Announce on Mastodon

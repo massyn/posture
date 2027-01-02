@@ -38,7 +38,7 @@ The version lives in three places, and a bump changes all three in the same comm
 - `__version__` in `src/posture/__init__.py`
 - the hardcoded string in `tests/test_posture.py::test_version`
 
-Every merge to `main` publishes a release. If the version in the repository is higher than the one on PyPI, it is released as it is. Otherwise the publish run releases the PyPI version plus 0.0.1 without committing it, so the version in the repository can be behind PyPI. Bump by hand only for a minor or major release, starting from the latest version on PyPI: raising the minor version resets the patch to zero. CI fails if the three places disagree.
+Every merge to `main` publishes a release. If the version in the repository is higher than the one on PyPI, it is released as it is. Otherwise the publish run releases the PyPI version plus 0.0.1. That version is committed only to its `v<version>` tag, never to `main`, so the version in the repository can be behind PyPI. Bump by hand only for a minor or major release, starting from the latest version on PyPI: raising the minor version resets the patch to zero. CI fails if the three places disagree.
 
 ## Pre-release smoke test
 
