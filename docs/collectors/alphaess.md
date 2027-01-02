@@ -10,15 +10,19 @@ For anyone collecting from AlphaESS: the configuration it needs and the columns 
 | --- | --- |
 | `app_id` | `ALPHAESS_APP_ID` |
 | `app_secret` | `ALPHAESS_APP_SECRET` |
-| `timezone` | `ALPHAESS_TIMEZONE` |
 
+### Optional
+
+| Config key | Environment variable |
+| --- | --- |
+| `timezone` | `ALPHAESS_TIMEZONE` |
 
 ## Example
 
 ```python
 from posture import CCM
 
-ccm = CCM("alphaess")  # credentials from ALPHAESS_APP_ID, ALPHAESS_APP_SECRET, ALPHAESS_TIMEZONE
+ccm = CCM("alphaess")  # credentials from ALPHAESS_APP_ID, ALPHAESS_APP_SECRET
 df = ccm.collect("daily_energy")
 df = ccm.collect("live")
 df = ccm.collect("power")
@@ -32,7 +36,7 @@ from pathlib import Path
 
 from posture import CCM
 
-ccm = CCM("alphaess")  # credentials from ALPHAESS_APP_ID, ALPHAESS_APP_SECRET, ALPHAESS_TIMEZONE
+ccm = CCM("alphaess")  # credentials from ALPHAESS_APP_ID, ALPHAESS_APP_SECRET
 
 output_dir = Path("output")
 output_dir.mkdir(exist_ok=True)

@@ -1209,7 +1209,7 @@ The AlphaESS Open API (`https://openapi.alphaess.com/api`) signs each request wi
 with a `code` in the body, and 6053 ("too fast") is retried as a rate limit. Requests are
 spaced 10 seconds apart, so dated resources cost about 10 seconds per system per day.
 
-`uploadTime` is local wall-clock time with no offset, which is why `ALPHAESS_TIMEZONE` is
-required. `popv` from `getEssList` is a configured value and can understate the array.
+`uploadTime` is local wall-clock time with no offset, so `ALPHAESS_TIMEZONE` says which
+zone it is in (default `UTC`). `popv` from `getEssList` is a configured value and can understate the array.
 `getOneDateEnergyBySn` returns zeros, not an empty result, for dates with no history, while
 `getOneDayPowerBySn` returns an empty list. Live-verified against one system.

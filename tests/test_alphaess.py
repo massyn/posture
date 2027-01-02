@@ -137,6 +137,19 @@ def test_power_rejects_bad_kwargs(kwargs: dict) -> None:
         ccm.collect("power", **kwargs)
 
 
+@responses.activate
+@pytest.mark.parametrize("extra", [{}, {"timezone": ""}])
+def test_timezone_defaults_to_utc(monkeypatch: pytest.MonkeyPatch, extra: dict) -> None:
+    monkeypatch.delenv("ALPHAESS_TIMEZONE", raising=False)
+    responses.add(responses.GET, SYSTEMS_URL, json=_fixture("systems.json"))
+    responses.add(responses.GET, POWER_URL, json=_fixture("power.json"))
+
+    ccm = CCM("alphaess", {"app_id": "app", "app_secret": "shh", **extra})
+    df = ccm.collect("power", start_date="2026-12-29", end_date="2026-12-29")
+
+    assert str(df.loc[0, "upload_time"]) == "2026-12-29 13:24:55+00:00"
+
+
 def test_unknown_timezone_fails_at_construction() -> None:
     with pytest.raises(ValueError, match="ALPHAESS_TIMEZONE"):
         CCM("alphaess", {**CONFIG, "timezone": "Mars/Olympus"})
