@@ -22,11 +22,12 @@ treat the secret as sensitive. posture only reads.
 | --- | --- | --- |
 | Developer ID | `app_id` | `ALPHAESS_APP_ID` |
 | Developer Secret | `app_secret` | `ALPHAESS_APP_SECRET` |
-| Time zone of the system | `timezone` | `ALPHAESS_TIMEZONE` |
+| Time zone of the system (optional) | `timezone` | `ALPHAESS_TIMEZONE` |
 
-The time zone is an IANA name such as `Australia/Sydney`. AlphaESS reports power
-history in local time without an offset, so posture needs it to store the right
-instant.
+The time zone is an IANA name such as `Australia/Sydney`, and defaults to `UTC`.
+AlphaESS reports power history in local time without an offset, so leaving it
+unset for a system that is not on UTC stores `upload_time` shifted by the
+system's offset.
 
 ## Check it worked
 

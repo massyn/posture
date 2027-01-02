@@ -9,7 +9,8 @@ envelope, so failures (including "too fast", code 6053) are read from
 ``code``. The API asks for at least 10 seconds between calls, so requests
 are paced here rather than left to hit that limit.
 
-``timezone`` is required config (an IANA name such as ``Australia/Sydney``).
+``timezone`` is optional config (an IANA name such as ``Australia/Sydney``),
+defaulting to ``UTC``.
 ``uploadTime`` is the system's local wall-clock time with no offset, and
 posture treats a naive timestamp as UTC, so the offset is attached here.
 The hour repeated when daylight saving ends is read as its first occurrence.
@@ -147,18 +148,19 @@ class AlphaessCollector(Collector):
     config_keys: ClassVar[dict[str, bool]] = {
         "app_id": True,
         "app_secret": True,
-        "timezone": True,
+        "timezone": False,
     }
 
     def __init__(
         self, config: dict[str, Any] | None = None, *, record_limit: int | None = None
     ) -> None:
         super().__init__(config, record_limit=record_limit)
+        name = self._config.get("timezone") or "UTC"
         try:
-            self._timezone = ZoneInfo(self._config["timezone"])
+            self._timezone = ZoneInfo(name)
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError(
-                f"ALPHAESS_TIMEZONE '{self._config['timezone']}' is not a known "
+                f"ALPHAESS_TIMEZONE '{name}' is not a known "
                 "time zone; use a name such as 'Australia/Sydney'"
             ) from exc
         self._last_request_at: float | None = None
