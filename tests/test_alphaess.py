@@ -138,9 +138,15 @@ def test_power_rejects_bad_kwargs(kwargs: dict) -> None:
 
 
 @responses.activate
-@pytest.mark.parametrize("extra", [{}, {"timezone": ""}])
-def test_timezone_defaults_to_utc(monkeypatch: pytest.MonkeyPatch, extra: dict) -> None:
+@pytest.mark.parametrize(
+    ("extra", "env"), [({}, None), ({"timezone": ""}, None), ({}, "")]
+)
+def test_timezone_defaults_to_utc(
+    monkeypatch: pytest.MonkeyPatch, extra: dict, env: str | None
+) -> None:
     monkeypatch.delenv("ALPHAESS_TIMEZONE", raising=False)
+    if env is not None:
+        monkeypatch.setenv("ALPHAESS_TIMEZONE", env)
     responses.add(responses.GET, SYSTEMS_URL, json=_fixture("systems.json"))
     responses.add(responses.GET, POWER_URL, json=_fixture("power.json"))
 
